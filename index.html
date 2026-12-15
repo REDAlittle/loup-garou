@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loup-garou — écran de jeu</title>
+<meta name="description" content="Jeu du loup-garou sur grand écran : la télé raconte la partie, chacun joue avec son téléphone.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%23050505%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2218%22 fill=%22%23e3262e%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--ink:#f3f1ee;--mute:#a19c97;--red:#e3262e;--red2:#ff4a50;--line:rgba(255,255,255,.16);--panel:rgba(10,10,10,.78)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.t{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.01em;line-height:.98}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--bg)}
+.bg{position:absolute;inset:-2%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s ease;animation:kb 60s ease-in-out infinite alternate}
+.bg.on{opacity:1}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.05)}}
+.vg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.05) 32%,rgba(0,0,0,.2) 58%,rgba(0,0,0,.94) 100%);pointer-events:none}
+.vg.lourd{background:linear-gradient(90deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.25) 100%),linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.85))}
+.bar{position:absolute;left:0;right:0;height:84px;background:#000;z-index:20;transition:transform .9s cubic-bezier(.7,0,.2,1)}
+.bar.h{top:0;transform:translateY(-100%)}.bar.b{bottom:0;transform:translateY(100%)}
+.cine .bar{transform:none}
+.scr{position:absolute;inset:0;z-index:10;opacity:0;pointer-events:none;transition:opacity .6s}
+.scr.on{opacity:1;pointer-events:auto}
+.chip{display:inline-flex;gap:12px;align-items:center;padding:12px 24px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:26px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;height:76px;padding:0 40px;border-radius:6px;background:var(--red);color:#fff;font-size:28px;font-weight:700}
+.btn:disabled{background:#3a3a3a;color:#888;cursor:not-allowed}
+.btn.gh{background:transparent;border:1px solid var(--line)}
+.av{border-radius:50%;object-fit:cover;background:#222;display:block}
+.ini{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#2a2a2a;color:#ddd;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+  <div class="vg" id="vg"></div>
+  <div class="bar h"></div><div class="bar b"></div>
+
+  <!-- ============ ACCUEIL ============ -->
+  <style>
+  #lobby .ti{position:absolute;left:96px;top:88px}
+  #lobby .ti h1{font-size:210px;color:var(--ink);text-shadow:0 6px 60px rgba(0,0,0,.7)}
+  #lobby .ti h1 em{font-style:normal;color:var(--red)}
+  #lobby .ti p{margin-top:18px;font-size:32px;color:var(--ink);opacity:.9;max-width:900px}
+  #grid{position:absolute;left:96px;top:470px;width:1000px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px 22px}
+  .slot{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:24px;font-weight:700;min-height:190px}
+  .slot .av,.slot .ini{width:140px;height:140px;border:4px solid var(--ink)}
+  .slot.vide .ini{border:3px dashed rgba(255,255,255,.28);background:rgba(0,0,0,.35);color:rgba(255,255,255,.35);font-size:44px}
+  .slot.vide span{color:rgba(255,255,255,.35);font-weight:500}
+  .slot.nouveau{animation:pop .7s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+  #qrcard{position:absolute;right:96px;top:88px;width:600px;padding:34px;border-radius:10px;background:rgba(8,8,8,.86);border:1px solid var(--line);text-align:center}
+  #qr{width:420px;height:420px;margin:0 auto;background:#fff;border-radius:8px;padding:18px}
+  #qr svg{width:100%;height:100%;display:block}
+  #qrcard h2{font-size:56px;margin-top:22px}
+  #qrcard p{font-size:22px;color:var(--mute);margin-top:8px;word-break:break-all}
+  #lobbyBas{position:absolute;right:96px;bottom:96px;width:600px;display:flex;flex-direction:column;gap:16px}
+  #lobbyBas .row{display:flex;gap:16px}
+  #lobbyBas .btn{flex:1}
+  #why{font-size:22px;color:var(--mute);min-height:28px;text-align:center}
+  #modeChip{position:absolute;left:96px;bottom:96px}
+  #son{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:22px;color:var(--mute);background:rgba(0,0,0,.6);padding:10px 20px;border-radius:6px;display:none}
+  </style>
+  <section class="scr" id="lobby">
+    <div class="ti"><h1 class="t">Loup<em>-</em>garou</h1><p>Scannez le code, entrez votre prénom et prenez un selfie. De 5 à 10 joueurs, autour de cet écran.</p></div>
+    <div id="grid"></div>
+    <div id="qrcard"><div id="qr"></div><h2 class="t">Scannez pour jouer</h2><p id="url"></p></div>
+    <div id="lobbyBas"><div id="why"></div><div class="row"><button class="btn gh" id="bReg">Réglages</button><button class="btn" id="bGo" disabled>Lancer la partie</button></div></div>
+    <div id="modeChip" class="chip"><span class="dot"></span><span id="modeTxt">Meneur automatique</span></div>
+  </section>
+
+  <!-- ============ RÉGLAGES ============ -->
+  <style>
+  #reg{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.82);display:none}
+  #reg.on{display:block}
+  #reg .pan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1700px;height:980px;background:#0c0c0c;border:1px solid var(--line);border-radius:10px;padding:44px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:56px}
+  #reg h2{font-size:60px;margin-bottom:14px}
+  #reg .col{overflow-y:auto;max-height:880px;padding-right:10px}
+  #reg h3{font-size:21px;color:var(--mute);font-weight:700;margin:18px 0 10px}
+  .seg{display:flex;gap:10px;flex-wrap:wrap}
+  .seg button{height:54px;padding:0 22px;border-radius:6px;border:1px solid var(--line);font-size:22px;font-weight:600;background:#151515}
+  .seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+  .opt{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:22px}
+  .opt .seg button{height:44px;padding:0 16px;font-size:19px}
+  #compo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:600px;overflow:auto}
+  .ro{display:flex;align-items:center;gap:12px;padding:8px;border-radius:6px;background:#151515;border:1px solid transparent}
+  .ro.off{opacity:.38}
+  .ro img{width:52px;height:78px;object-fit:cover;border-radius:4px}
+  .ro b{flex:1;font-size:19px;line-height:1.2}
+  .ro .n{display:flex;align-items:center;gap:6px}
+  .ro .n button{width:40px;height:40px;border-radius:6px;background:#262626;font-size:24px;font-weight:700}
+  .ro .n span{width:28px;text-align:center;font-size:24px;font-weight:800}
+  .ro.loup b{color:var(--red2)}
+  #compTot{font-size:22px;margin-top:14px;color:var(--mute)}
+  #compTot.err{color:var(--red2)}
+  #reg .fermer{position:absolute;right:56px;top:40px;height:64px}
+  </style>
+  <div id="reg"><div class="pan">
+    <div class="col">
+      <h2 class="t">Réglages</h2>
+      <h3>Meneur de jeu</h3>
+      <div class="seg" id="sMode"><button data-v="auto">Automatique (la télé raconte)</button><button data-v="humain">Humain (avec son téléphone)</button></div>
+      <h3>Packs de rôles</h3>
+      <div class="seg" id="sPacks"><button data-v="base">Base</button><button data-v="plus">Classiques +</button><button data-v="speciaux">Loups spéciaux</button></div>
+      <h3>Durées</h3>
+      <div class="opt"><span>Débat</span><div class="seg" data-k="debat"><button data-v="90">1 min 30</button><button data-v="180">3 min</button><button data-v="300">5 min</button><button data-v="480">8 min</button></div></div>
+      <div class="opt"><span>Vote</span><div class="seg" data-k="vote"><button data-v="30">30 s</button><button data-v="45">45 s</button><button data-v="60">1 min</button></div></div>
+      <div class="opt"><span>Actions de nuit</span><div class="seg" data-k="action"><button data-v="20">20 s</button><button data-v="30">30 s</button><button data-v="45">45 s</button></div></div>
+      <div class="opt"><span>Délibération des loups</span><div class="seg" data-k="loups"><button data-v="45">45 s</button><button data-v="60">1 min</button><button data-v="90">1 min 30</button></div></div>
+      <h3>Options</h3>
+      <div class="opt"><span>Élection du maire</span><div class="seg" data-k="maire"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
+      <div class="opt"><span>Révéler le rôle des morts</span><div class="seg" data-k="reveal"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
+      <div class="opt"><span>La petite fille peut espionner</span><div class="seg" data-k="espion"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
+      <div class="opt"><span>Composition visible pendant la partie</span><div class="seg" data-k="compVisible"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
+    </div>
+    <div>
+      <h2 class="t">Composition</h2>
+      <div class="seg" id="sAuto" style="margin-bottom:16px"><button data-v="1">Automatique</button><button data-v="0">Sur mesure</button></div>
+      <div id="compo"></div>
+      <div id="compTot"></div>
+    </div>
+    <button class="btn fermer" id="bRegOk">Terminé</button>
+  </div></div>
+
+  <!-- ============ JEU ============ -->
+  <style>
+  #jeu .top{position:absolute;left:96px;right:96px;top:120px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+  #jeu .top .r{display:flex;gap:14px}
+  #prog{position:absolute;left:0;top:84px;height:4px;background:var(--red);z-index:21;width:0;transition:width .3s linear}
+  #carte{position:absolute;left:150px;top:230px;width:340px;height:510px;border-radius:8px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.18);transition:opacity .6s,transform .8s cubic-bezier(.2,.9,.2,1);opacity:0;transform:translateY(30px) scale(.96)}
+  #carte.on{opacity:1;transform:none}
+  #carte img{width:100%;height:100%;object-fit:cover;display:block}
+  #ttl{position:absolute;left:96px;right:96px;top:250px;text-align:center;transition:left .6s}
+  #ttl.side{left:600px;text-align:left}
+  #ttl h1{font-size:130px;text-shadow:0 6px 50px rgba(0,0,0,.75)}
+  #ttl p{font-size:38px;margin-top:22px;opacity:.92;text-shadow:0 2px 18px rgba(0,0,0,.85)}
+  #zone{position:absolute;left:96px;right:96px;top:540px;bottom:300px;display:flex;justify-content:center;align-items:flex-start;gap:40px}
+  #rangee{position:absolute;left:0;right:0;bottom:118px;display:flex;justify-content:center;gap:22px;z-index:5;flex-wrap:nowrap;transition:opacity .5s}
+  #jeu.focus #rangee{opacity:0}
+  #jeu.focus #zone{top:470px!important;bottom:110px}
+  .pj{position:relative;width:128px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:22px;transition:opacity .4s}
+  .pj b{font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.9);max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pj .av,.pj .ini{width:106px;height:106px;border:4px solid var(--ink);font-size:38px}
+  .pj.mort .av,.pj.mort .ini{filter:grayscale(1) brightness(.4);border-color:#555}
+  .pj.mort b{text-decoration:line-through;opacity:.6}
+  .pj .rl{font-size:16px;padding:3px 10px;border-radius:4px;background:var(--red);color:#fff;margin-top:-4px;white-space:nowrap}
+  .pj .mb{position:absolute;top:84px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:800;padding:3px 9px;border-radius:4px;background:var(--ink);color:#000}
+  .pj .off{position:absolute;top:2px;right:14px;width:18px;height:18px;border-radius:50%;background:#777;border:3px solid #000}
+  .pj .acc{position:absolute;top:-6px;left:8px;min-width:38px;height:38px;border-radius:19px;background:var(--red);color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;padding:0 8px}
+  .pj .ok{position:absolute;top:-6px;right:8px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#000;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center}
+  .pj .crb{position:absolute;bottom:58px;right:6px;font-size:14px;font-weight:800;padding:2px 7px;border-radius:4px;background:#000;border:1px solid var(--red2);color:var(--red2)}
+  .rev{width:240px;display:flex;flex-direction:column;align-items:center;gap:14px;perspective:1400px}
+  .rev .fl{position:relative;width:240px;height:360px;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.6,0,.2,1)}
+  .rev.flip .fl{transform:rotateY(180deg)}
+  .rev .fa,.rev .fb{position:absolute;inset:0;backface-visibility:hidden;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 60px rgba(0,0,0,.7)}
+  .rev .fa{background:#111;display:flex;align-items:center;justify-content:center}
+  .rev .fa img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.1)}
+  .rev .fb{transform:rotateY(180deg)}
+  .rev .fb img{width:100%;height:100%;object-fit:cover}
+  .rev .fb .lb{position:absolute;left:0;right:0;bottom:0;padding:50px 14px 14px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.9) 55%);font-size:40px}
+  .rev h3{font-size:44px}
+  .rev p{font-size:22px;color:var(--mute);text-align:center}
+  .grand{font-size:220px;line-height:1;font-family:Anton;text-shadow:0 8px 60px rgba(0,0,0,.8)}
+  .compo{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:1700px}
+  .compo .c{position:relative;width:130px;height:195px;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+  .compo .c img{width:100%;height:100%;object-fit:cover}
+  .compo .c span{position:absolute;left:0;right:0;bottom:0;padding:24px 6px 6px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.9));font-size:15px;font-weight:700;text-align:center;line-height:1.15}
+  .compo .c i{position:absolute;top:6px;right:6px;font-style:normal;background:var(--red);color:#fff;font-weight:800;font-size:18px;border-radius:4px;padding:1px 8px}
+  .liste{display:flex;flex-direction:column;gap:10px;font-size:26px;min-width:620px}
+  .liste div{display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.6);padding:10px 18px;border-radius:6px;border:1px solid var(--line)}
+  .liste .av,.liste .ini{width:48px;height:48px;border:2px solid var(--ink);font-size:20px}
+  .liste .fl{color:var(--red2);font-weight:900}
+  .liste .w{margin-left:auto;font-size:22px;color:var(--mute)}
+  .barres{display:flex;flex-direction:column;gap:12px;min-width:700px}
+  .barres .l{display:grid;grid-template-columns:200px minmax(0,1fr) 60px;align-items:center;gap:16px;font-size:28px;font-weight:700}
+  .barres .g{height:34px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+  .barres .g i{display:block;height:100%;background:var(--red);width:0;transition:width .8s cubic-bezier(.2,.9,.2,1)}
+  .gros{display:flex;flex-direction:column;align-items:center;gap:18px}
+  .gros .av,.gros .ini{width:300px;height:300px;border:6px solid var(--ink);font-size:110px}
+  .gros h3{font-size:70px}
+  </style>
+  <section class="scr" id="jeu">
+    <div id="prog"></div>
+    <div class="top"><div class="chip" id="cyc"><span class="dot"></span><span></span></div><div class="r"><div class="chip" id="meneurChip" style="display:none"></div><div class="chip" id="vivants"></div><div class="chip" id="chrono" style="font-variant-numeric:tabular-nums;min-width:140px;justify-content:center"></div></div></div>
+    <div id="carte"><img alt=""></div>
+    <div id="ttl"><h1 class="t"></h1><p></p></div>
+    <div id="zone"></div>
+    <div id="rangee"></div>
+  </section>
+
+  <!-- ============ FIN ============ -->
+  <style>
+  #fin .ti{position:absolute;left:96px;right:96px;top:140px;text-align:center}
+  #fin .ti h1{font-size:150px;text-shadow:0 6px 60px rgba(0,0,0,.8)}
+  #fin .ti p{font-size:34px;margin-top:16px}
+  #roles{position:absolute;left:96px;right:96px;top:430px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+  .rc{position:relative;width:150px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .rc .cd{position:relative;width:150px;height:225px;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+  .rc .cd img{width:100%;height:100%;object-fit:cover}
+  .rc .cd .av,.rc .cd .ini{position:absolute;left:8px;bottom:8px;width:56px;height:56px;border:3px solid #fff;font-size:22px}
+  .rc b{font-size:22px}.rc span{font-size:16px;color:var(--mute);text-align:center;line-height:1.2}
+  .rc.gagne .cd{border:3px solid var(--red);box-shadow:0 0 0 3px rgba(227,38,46,.25)}
+  .rc.mort .cd img{filter:grayscale(.85) brightness(.6)}
+  #finBas{position:absolute;left:0;right:0;bottom:110px;display:flex;justify-content:center;gap:20px}
+  #paris{position:absolute;left:96px;right:96px;bottom:210px;text-align:center;font-size:24px;color:var(--mute)}
+  #recap{position:absolute;inset:0;z-index:30;background:#050505;display:none}
+  #recap.on{display:block}
+  #recap .q{position:absolute;left:0;right:0;top:170px;text-align:center;font-size:120px}
+  #recap .ev{position:absolute;left:220px;right:220px;top:380px;display:flex;flex-direction:column;gap:22px}
+  #recap .ev div{display:flex;align-items:center;gap:22px;font-size:36px;opacity:0;transform:translateY(20px);transition:all .6s}
+  #recap .ev div.on{opacity:1;transform:none}
+  #recap .ev .av,#recap .ev .ini{width:72px;height:72px;border:3px solid #fff;flex:none;font-size:28px}
+  #recap .nav{position:absolute;right:96px;bottom:110px;display:flex;gap:16px}
+  </style>
+  <section class="scr" id="fin">
+    <div class="ti"><h1 class="t"></h1><p></p></div>
+    <div id="roles"></div>
+    <div id="paris"></div>
+    <div id="finBas"><button class="btn gh" id="bRecap">Récap de la partie</button><button class="btn" id="bRejouer">Rejouer avec les mêmes joueurs</button><button class="btn gh" id="bNouvelle">Nouvelle partie</button></div>
+    <div id="recap"><div class="q t"></div><div class="ev"></div><div class="nav"><button class="btn gh" id="rPrev">Précédent</button><button class="btn gh" id="rNext">Suivant</button><button class="btn" id="rClose">Fermer</button></div></div>
+  </section>
+
+  <!-- ============ CONNEXION ============ -->
+  <section class="scr" id="cnx"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px"><h1 class="t" style="font-size:120px">Loup-garou</h1><p id="cnxTxt" style="font-size:30px;color:var(--mute)">Connexion au relais…</p></div></section>
+  <div id="son">Cliquez n’importe où pour activer le son</div>
+  <button id="bFull" style="position:absolute;right:190px;bottom:22px;z-index:50;font-size:18px;color:#888">Plein écran</button>
+  <button id="bMute" style="position:absolute;right:30px;bottom:22px;z-index:50;font-size:18px;color:#888">Son : activé</button>
+</div>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="js/roles.js"></script>
+<script src="js/script.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/net.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/tv.js"></script>
+</body>
+</html>
