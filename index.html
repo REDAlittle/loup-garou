@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Loup-garou — écran de jeu</title>
-<meta name="description" content="Jeu du loup-garou sur grand écran : la télé raconte la partie, chacun joue avec son téléphone.">
+<title>Hurlune — le loup-garou sur grand écran</title>
+<meta name="description" content="Hurlune, le jeu du loup-garou sur grand écran : la télé raconte la partie, chacun joue avec son téléphone.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%23050505%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2218%22 fill=%22%23e3262e%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   #son{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:22px;color:var(--mute);background:rgba(0,0,0,.6);padding:10px 20px;border-radius:6px;display:none}
   </style>
   <section class="scr" id="lobby">
-    <div class="ti"><h1 class="t">Loup<em>-</em>garou</h1><p>Scannez le code, entrez votre prénom et prenez un selfie. De 5 à 10 joueurs, autour de cet écran.</p></div>
+    <div class="ti"><h1 class="t">Hurlune</h1><p>Le loup-garou sur grand écran. Scannez le code, entrez votre prénom et prenez un selfie. Dès 5 joueurs, jusqu’à 18, autour de cet écran.</p></div>
     <div id="grid"></div>
     <div id="qrcard"><div id="qr"></div><h2 class="t">Scannez pour jouer</h2><p id="url"></p></div>
     <div id="lobbyBas"><div id="why"></div><div class="row"><button class="btn gh" id="bReg">Réglages</button><button class="btn" id="bGo" disabled>Lancer la partie</button></div></div>
@@ -226,7 +226,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   </section>
 
   <!-- ============ CONNEXION ============ -->
-  <section class="scr" id="cnx"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px"><h1 class="t" style="font-size:120px">Loup-garou</h1><p id="cnxTxt" style="font-size:30px;color:var(--mute)">Connexion au relais…</p></div></section>
+  <section class="scr" id="cnx"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px"><h1 class="t" style="font-size:120px">Hurlune</h1><p id="cnxTxt" style="font-size:30px;color:var(--mute)">Connexion au relais…</p></div></section>
   <div id="son">Cliquez n’importe où pour activer le son</div>
   <button id="bFull" style="position:absolute;right:190px;bottom:22px;z-index:50;font-size:18px;color:#888">Plein écran</button>
   <button id="bMute" style="position:absolute;right:30px;bottom:22px;z-index:50;font-size:18px;color:#888">Son : activé</button>

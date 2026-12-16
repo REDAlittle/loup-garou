@@ -1,4 +1,4 @@
-/* Loup-garou — téléphone d'un joueur (ou du meneur humain). */
+/* Hurlune — téléphone d'un joueur (ou du meneur humain). */
 (() => {
   'use strict';
   const N = LG_NET, R = LG_ROLES, NARR = LG_NARR;
@@ -7,7 +7,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const H = new URLSearchParams(location.hash.slice(1));
   const room = H.get('r'), rk = H.get('k'), hp = H.get('p'), bi = Number(H.get('b') || 0), cu = H.get('u');
-  if (!room || !rk || !hp) { app.innerHTML = '<h1 class="t">Loup-garou</h1><p class="sub">Scanne le QR code affiché sur la télé pour rejoindre la partie.</p>'; return; }
+  if (!room || !rk || !hp) { app.innerHTML = '<h1 class="t">Hurlune</h1><p class="sub">Scanne le QR code affiché sur la télé pour rejoindre la partie.</p>'; return; }
 
   const SK = 'lg-j-' + room;
   const load = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch (e) { return null; } };
@@ -72,7 +72,7 @@
   }
   function header() {
     const l = $('#hdL');
-    if (!pub || !priv || priv.meneur || pub.phase === 'lobby') l.innerHTML = `Loup-garou${me.name ? ' · <b>' + esc(me.name) + '</b>' : ''}${priv && priv.meneur ? ' · <b>Meneur</b>' : ''}`;
+    if (!pub || !priv || priv.meneur || pub.phase === 'lobby') l.innerHTML = `Hurlune${me.name ? ' · <b>' + esc(me.name) + '</b>' : ''}${priv && priv.meneur ? ' · <b>Meneur</b>' : ''}`;
     else l.innerHTML = `${pub.phase === 'fin' ? 'Fin de partie' : pub.step && pub.step.k === 'distrib' ? 'Distribution' : (pub.cycle === 'night' && !['aube', 'chasseur', 'successeur', 'verdict', 'paroles'].includes(pub.step && pub.step.k) ? 'Nuit ' + pub.n : 'Jour ' + pub.n)} · <b>${esc(me.name)}</b>`;
     const y = priv && priv.you; $('#bPeek').style.display = y ? '' : 'none'; $('#bInfos').style.display = y ? '' : 'none';
   }
@@ -92,17 +92,17 @@
   const tile = (id, on, extra) => `<button class="tile${on ? ' on' : ''}" data-a="sel" data-id="${id}">${avatar(id)}<span>${esc(name(id))}</span>${extra || ''}</button>`;
   function chatBox(title) {
     const c = priv.chat; if (!c) return '';
-    const T = { loups: 'La meute chuchote', soeurs: 'Messages entre sœurs', amoureux: 'Messages d’amoureux' }[c.canal];
+    const T = { loups: 'La meute chuchote', soeurs: 'Messages entre jumelles', amoureux: 'Messages d’amoureux' }[c.canal];
     return `<div class="box chat"><h3>${title || T}</h3><div class="msgs" style="max-height:220px;overflow:auto">${c.msgs.length ? c.msgs.map(m => m.from ? `<div class="m">${avatar(m.from)}<div><b>${m.from === me.pid ? 'Toi' : esc(name(m.from))}</b>${esc(m.txt)}</div></div>` : `<div class="m sys">${esc(m.txt)}</div>`).join('') : '<p class="sub" style="margin:0">Aucun message pour l’instant.</p>'}</div><form id="cf"><input id="ci" maxlength="160" placeholder="Écris en silence…" autocomplete="off"><button class="btn" type="submit">Envoyer</button></form></div>`;
   }
   const CAMP = { village: 'Camp du village', loups: 'Camp des loups', solo: 'Tu joues seul' };
   function roleCard(y, small) {
-    return `<div class="card"${small ? ' style="max-width:260px;margin:0 auto"' : ''}><img src="${IMG(y.role)}" alt=""><div class="lb"><small>${esc(y.infected ? 'Infecté : camp des loups' : CAMP[R.ROLES[y.role].camp])}</small><div class="t">${esc(y.nom)}</div></div></div>`;
+    return `<div class="card"${small ? ' style="max-width:260px;margin:0 auto"' : ''}><img src="${IMG(y.role)}" alt=""><div class="lb"><small>${esc(y.infected ? 'Mordu : camp des loups' : CAMP[R.ROLES[y.role].camp])}</small><div class="t">${esc(y.nom)}</div></div></div>`;
   }
   function extras(y) {
     let h = '';
     if (y.meute && y.meute.length) h += `<div class="box"><h3>Ta meute</h3><div class="lst">${y.meute.map(m => `<div class="${m.alive ? '' : 'dead'}">${avatar(m.id)}<b>${esc(name(m.id))}</b></div>`).join('')}</div></div>`;
-    if (y.soeurs && y.soeurs.length) h += `<div class="box"><h3>Ta sœur</h3><div class="lst">${y.soeurs.map(id => `<div>${avatar(id)}<b>${esc(name(id))}</b></div>`).join('')}</div></div>`;
+    if (y.soeurs && y.soeurs.length) h += `<div class="box"><h3>Ta jumelle</h3><div class="lst">${y.soeurs.map(id => `<div>${avatar(id)}<b>${esc(name(id))}</b></div>`).join('')}</div></div>`;
     if (y.lover) h += `<div class="box"><h3>Ton amour</h3><div class="lst"><div>${avatar(y.lover.id)}<b>${esc(y.lover.name)}</b></div></div></div>`;
     return h;
   }
@@ -133,7 +133,7 @@
       let h = `<h1 class="t">${esc(ui.title)}</h1><p class="sub">${esc(ui.sub)} Touche un joueur pour voter, tu peux changer.</p>`;
       const meute = (priv.you.meute || []).filter(m => m.alive).map(m => name(m.id));
       h += `<p class="sub" style="margin-top:-8px">${meute.length ? 'Ta meute : <b style="color:var(--ink)">' + esc(meute.join(', ')) + '</b>' : 'Tu chasses seul cette nuit.'}</p>`;
-      if (ui.pfCaught) h += `<div class="res">La petite fille vous espionne : c’est ${esc(name(ui.pfCaught))} !</div>`;
+      if (ui.pfCaught) h += `<div class="res">La curieuse vous épie : c’est ${esc(name(ui.pfCaught))} !</div>`;
       h += `<div class="grid">${ui.options.map(id => tile(id, ui.mine && ui.mine.target === id, by[id] ? `<em>${esc(by[id].map(w => w === me.pid ? 'toi' : name(w)).join(', '))}</em>` : '')).join('')}</div>`;
       return h + chatBox('La meute chuchote');
     },
@@ -142,17 +142,17 @@
       return `<h1 class="t">Tu espionnes…</h1>${ui.caught ? '<div class="res">Les loups t’ont repérée !</div>' : ''}<div class="box chat"><h3>Ce que tu entends</h3>${ui.msgs.length ? ui.msgs.map(m => `<div class="m${m.sys ? ' sys' : ''}">${esc(m.txt)}</div>`).join('') : '<p class="sub" style="margin:0">Silence pour l’instant…</p>'}</div>`;
     },
     yesno(ui) {
-      if (ui.done) return `<h1 class="t">C’est noté</h1><p class="sub">${ui.mine && ui.mine.yes ? 'La victime sera infectée.' : 'La victime ne sera pas infectée.'}</p>`;
-      return `<h1 class="t">${esc(ui.title)}</h1><p class="sub">${esc(ui.sub)}</p><div class="big">${avatar(ui.who)}<b style="font-size:22px">${esc(name(ui.who))}</b></div><div class="row" style="margin-top:20px"><button class="btn" data-a="yes">Infecter</button><button class="btn gh" data-a="no">Laisser mourir</button></div>`;
+      if (ui.done) return `<h1 class="t">C’est noté</h1><p class="sub">${ui.mine && ui.mine.yes ? 'La victime sera mordue.' : 'La victime ne sera pas mordue.'}</p>`;
+      return `<h1 class="t">${esc(ui.title)}</h1><p class="sub">${esc(ui.sub)}</p><div class="big">${avatar(ui.who)}<b style="font-size:22px">${esc(name(ui.who))}</b></div><div class="row" style="margin-top:20px"><button class="btn" data-a="yes">Mordre</button><button class="btn gh" data-a="no">Laisser mourir</button></div>`;
     },
     sorciere(ui) {
-      if (ui.done) return `<h1 class="t">C’est noté</h1><p class="sub">${ui.mine && ui.mine.save ? 'Tu sauves la victime. ' : ''}${ui.mine && ui.mine.kill ? 'Tu empoisonnes ' + esc(name(ui.mine.kill)) + '.' : ''}${ui.mine && !ui.mine.save && !ui.mine.kill ? 'Tu gardes tes potions.' : ''}</p>`;
-      let h = `<h1 class="t">Tes potions</h1>`;
+      if (ui.done) return `<h1 class="t">C’est noté</h1><p class="sub">${ui.mine && ui.mine.save ? 'Tu sauves la victime. ' : ''}${ui.mine && ui.mine.kill ? 'Tu empoisonnes ' + esc(name(ui.mine.kill)) + '.' : ''}${ui.mine && !ui.mine.save && !ui.mine.kill ? 'Tu gardes tes fioles.' : ''}</p>`;
+      let h = `<h1 class="t">Tes fioles</h1>`;
       h += ui.victim ? `<div class="vote-ok" style="margin:6px 0 4px">${avatar(ui.victim)}<div><b style="font-size:18px">${esc(name(ui.victim))}</b><p class="sub" style="margin:0">${ui.victim === me.pid ? 'C’est toi que les loups ont attaqué !' : 'a été attaqué par les loups.'}</p></div></div>` : `<p class="sub">Aucune victime à sauver cette nuit.</p>`;
-      if (ui.vie && ui.victim) h += `<button class="potion${witch.save ? ' on' : ''}" data-a="pvie"><span class="p" style="background:#9fd3ff"></span><span>Potion de vie : sauver ${esc(name(ui.victim))}${witch.save ? ' ✓' : ''}</span></button>`;
-      else if (!ui.vie) h += `<p class="sub">Potion de vie déjà utilisée.</p>`;
-      if (ui.mort) h += `<div class="box"><h3>Potion de mort (facultatif)</h3><div class="grid">${ui.options.map(id => `<button class="tile${witch.kill === id ? ' on' : ''}" data-a="pmort" data-id="${id}">${avatar(id)}<span>${esc(name(id))}</span></button>`).join('')}</div></div>`;
-      else h += `<p class="sub">Potion de mort déjà utilisée.</p>`;
+      if (ui.vie && ui.victim) h += `<button class="potion${witch.save ? ' on' : ''}" data-a="pvie"><span class="p" style="background:#9fd3ff"></span><span>Antidote : sauver ${esc(name(ui.victim))}${witch.save ? ' ✓' : ''}</span></button>`;
+      else if (!ui.vie) h += `<p class="sub">Antidote déjà utilisé.</p>`;
+      if (ui.mort) h += `<div class="box"><h3>Poison (facultatif)</h3><div class="grid">${ui.options.map(id => `<button class="tile${witch.kill === id ? ' on' : ''}" data-a="pmort" data-id="${id}">${avatar(id)}<span>${esc(name(id))}</span></button>`).join('')}</div></div>`;
+      else h += `<p class="sub">Poison déjà utilisé.</p>`;
       return h + `<button class="btn" data-a="sorc">${witch.save || witch.kill ? 'Valider' : 'Ne rien faire cette nuit'}</button>`;
     },
     info(ui) {
@@ -161,7 +161,7 @@
     vote(ui) {
       const cur = sel.ids[0] || (ui.mine && ui.mine.target) || null;
       let h = `<h1 class="t">${esc(ui.title)}</h1><p class="sub">${esc(ui.sub || '')}</p>`;
-      if (pub.raven && ui.k === 'vote') h += `<div class="res">Le corbeau a désigné ${esc(name(pub.raven))} : deux voix contre lui.</div>`;
+      if (pub.raven && ui.k === 'vote') h += `<div class="res">Le délateur a dénoncé ${esc(name(pub.raven))} : deux voix contre lui.</div>`;
       if (ui.mine && !sel.ids.length) h += `<div class="res">Ton vote : ${esc(name(ui.mine.target))}. Tu peux encore changer.</div>`;
       h += `<div class="grid">${ui.options.map(id => tile(id, cur === id)).join('')}</div>`;
       return h + `<button class="btn" data-a="voter" ${sel.ids.length ? '' : 'disabled'}>${sel.ids.length ? 'Voter contre ' + esc(name(sel.ids[0])) : 'Choisis un joueur'}</button>`;
@@ -178,22 +178,22 @@
       if (!g.bet) {
         const opts = [['village', 'Le village'], ['loups', 'Les loups']];
         if (g.roles.some(r => r.lover)) opts.push(['amoureux', 'Les amoureux']);
-        if (g.roles.some(r => r.role === 'loup-blanc')) opts.push(['loup-blanc', 'Le loup blanc']);
+        if (g.roles.some(r => r.role === 'loup-blanc')) opts.push(['loup-blanc', 'Le loup des neiges']);
         h += `<div class="box"><h3>Qui va gagner ? Ton pari s’affichera à la fin.</h3><div class="row" style="flex-wrap:wrap">${opts.map(([k, l]) => `<button class="btn gh" data-a="bet" data-c="${k}" style="flex:1 1 40%">${l}</button>`).join('')}</div></div>`;
-      } else h += `<div class="res">Ton pari : ${esc({ village: 'le village', loups: 'les loups', amoureux: 'les amoureux', 'loup-blanc': 'le loup blanc' }[g.bet])}.</div>`;
-      h += `<div class="box lst"><h3>Les rôles</h3>${g.roles.map(r => `<div class="${r.alive ? '' : 'dead'}">${avatar(r.id)}<div><b>${esc(name(r.id))}</b><small>${esc(R.ROLES[r.role].nom)}${r.infected ? ' (infecté)' : ''}${r.lover ? ' · amoureux' : ''}${r.alive ? '' : ' · mort'}</small></div></div>`).join('')}</div>`;
+      } else h += `<div class="res">Ton pari : ${esc({ village: 'le village', loups: 'les loups', amoureux: 'les amoureux', 'loup-blanc': 'le loup des neiges' }[g.bet])}.</div>`;
+      h += `<div class="box lst"><h3>Les rôles</h3>${g.roles.map(r => `<div class="${r.alive ? '' : 'dead'}">${avatar(r.id)}<div><b>${esc(name(r.id))}</b><small>${esc(R.ROLES[r.role].nom)}${r.infected ? ' (mordu)' : ''}${r.lover ? ' · amoureux' : ''}${r.alive ? '' : ' · mort'}</small></div></div>`).join('')}</div>`;
       return h;
     },
     day(ui) {
       const k = pub.step && pub.step.k;
       if (k === 'paroles') return ui.who === me.pid ? `<h1 class="t">À toi</h1><p class="sub">Tes dernières paroles : tout le monde t’écoute. Tu peux dire ce que tu veux… sauf montrer ton téléphone.</p>` : `<h1 class="t">Dernières paroles</h1><div class="big">${avatar(ui.who)}<p class="sub">Écoute ${esc(name(ui.who))}.</p></div>`;
       if (ui.msg) return `<h1 class="t">Le vote</h1><p class="sub">${esc(ui.msg)}</p>`;
-      const T = { aube: ['Le jour se lève', 'Regarde la télé : qui n’a pas survécu à la nuit ?'], verdict: ['Le village a tranché', 'Regarde la télé.'], chasseur: ['Le chasseur tire', 'Regarde la télé.'], successeur: ['Un nouveau maire', 'Le maire désigne son successeur.'] }[k] || ['Regarde la télé', ''];
+      const T = { aube: ['Le jour se lève', 'Regarde la télé : qui n’a pas survécu à la nuit ?'], verdict: ['Le village a tranché', 'Regarde la télé.'], chasseur: ['Le braconnier tire', 'Regarde la télé.'], successeur: ['Un nouveau maire', 'Le maire désigne son successeur.'] }[k] || ['Regarde la télé', ''];
       return `<h1 class="t">${T[0]}</h1><p class="sub">${T[1]}</p>${priv.you && !priv.you.alive ? SCREENS.ghost() : ''}`;
     },
     fin(ui) {
-      const W = { village: 'Les villageois ont gagné', loups: 'Les loups-garous ont gagné', amoureux: 'Les amoureux ont gagné', 'loup-blanc': 'Le loup blanc a gagné', personne: 'Personne ne survit' }[ui.winner];
-      return `<h1 class="t">${ui.won ? 'Victoire !' : 'Défaite…'}</h1><p class="sub">${esc(W)}. Tu étais ${esc(priv.you.nom)}${priv.you.infected ? ' (infecté)' : ''}.</p>${roleCard(priv.you, true)}<p class="sub" style="margin-top:14px">Regarde la télé pour le récap de la partie. Pour rejouer, garde cette page ouverte.</p>`;
+      const W = { village: 'Les villageois ont gagné', loups: 'Les loups-garous ont gagné', amoureux: 'Les amoureux ont gagné', 'loup-blanc': 'Le loup des neiges a gagné', personne: 'Personne ne survit' }[ui.winner];
+      return `<h1 class="t">${ui.won ? 'Victoire !' : 'Défaite…'}</h1><p class="sub">${esc(W)}. Tu étais ${esc(priv.you.nom)}${priv.you.infected ? ' (mordu)' : ''}.</p>${roleCard(priv.you, true)}<p class="sub" style="margin-top:14px">Regarde la télé pour le récap de la partie. Pour rejouer, garde cette page ouverte.</p>`;
     },
     wait() { return `<h1 class="t">Patience</h1><p class="sub">Regarde la télé.</p>`; }
   };
@@ -213,7 +213,7 @@
     if (st.actors && st.actors.length) h += `<div class="box lst"><h3>Qui doit agir</h3>${st.actors.map(a => `<div>${avatar(a.id)}<b>${esc(a.name)}</b><small style="margin-left:auto">${a.done ? '✓ fait' : 'en attente'}</small></div>`).join('')}</div>`;
     if (v.detail && v.detail.length) h += `<div class="box"><h3>Détails (secret)</h3>${v.detail.map(d => `<div>${esc(d)}</div>`).join('')}</div>`;
     h += `<button class="btn" data-a="mnext" style="margin:6px 0 10px">${st.k === 'fin' ? 'Partie terminée' : 'Étape suivante'}</button><div class="row"><button class="btn gh" data-a="mplus">+30 s</button><button class="btn gh" data-a="mpause">Pause / reprise</button></div>`;
-    h += `<div class="box lst"><h3>Les rôles</h3>${v.roles.map(r => `<div class="${r.alive ? '' : 'dead'}">${avatar(r.id)}<div><b>${esc(r.name)}</b><small>${esc(R.ROLES[r.role] ? R.ROLES[r.role].nom : '')}${r.mayor ? ' · maire' : ''}${r.lover ? ' · amoureux' : ''}${r.infected ? ' · infecté' : ''}</small></div></div>`).join('')}</div>`;
+    h += `<div class="box lst"><h3>Les rôles</h3>${v.roles.map(r => `<div class="${r.alive ? '' : 'dead'}">${avatar(r.id)}<div><b>${esc(r.name)}</b><small>${esc(R.ROLES[r.role] ? R.ROLES[r.role].nom : '')}${r.mayor ? ' · maire' : ''}${r.lover ? ' · amoureux' : ''}${r.infected ? ' · mordu' : ''}</small></div></div>`).join('')}</div>`;
     h += `<div class="box"><h3>Journal</h3>${(v.log || []).map(e => `<div style="font-size:14px;margin:4px 0"><b>${esc(e.q)}</b> · ${esc(e.txt)}</div>`).join('')}</div>`;
     app.innerHTML = h;
   }
@@ -279,8 +279,8 @@
   $('#bInfos').onclick = () => {
     const y = priv.you; const k = priv.know || [];
     let h = `<h1 class="t">Mes infos</h1><p class="sub">Tu es ${esc(y.nom)}. ${esc(y.desc)}</p>`;
-    if (y.powersLost) h += `<div class="res">Tu as perdu ton pouvoir : l’ancien a été tué par le village.</div>`;
-    if (priv.potions) h += `<div class="box"><h3>Tes potions</h3>Vie : ${priv.potions.vie ? 'disponible' : 'utilisée'} · Mort : ${priv.potions.mort ? 'disponible' : 'utilisée'}</div>`;
+    if (y.powersLost) h += `<div class="res">Tu as perdu ton pouvoir : le doyen a été tué par le village.</div>`;
+    if (priv.potions) h += `<div class="box"><h3>Tes fioles</h3>Antidote : ${priv.potions.vie ? 'disponible' : 'utilisé'} · Poison : ${priv.potions.mort ? 'disponible' : 'utilisé'}</div>`;
     h += extras(y);
     h += k.length ? `<div class="box"><h3>Ce que tu as découvert</h3>${k.map(x => `<div style="margin:6px 0"><b>Nuit ${x.n}</b> · ${esc(x.txt)}</div>`).join('')}</div>` : '';
     h += `<button class="btn gh" id="bFerme">Fermer</button>`;

@@ -1,4 +1,4 @@
-/* Loup-garou — moteur de jeu (tourne sur la télé, qui fait autorité).
+/* Hurlune — moteur de jeu (tourne sur la télé, qui fait autorité).
    Aucune dépendance au DOM : testable sous Node. */
 (function (root) {
   'use strict';
@@ -17,20 +17,20 @@
   const TITRES = {
     distrib: ['Découvrez votre rôle', 'Regardez votre téléphone, sans le montrer'],
     nuit: ['La nuit tombe', 'Gardez votre écran pour vous'],
-    cupidon: ['Cupidon se réveille', 'Il unit deux âmes pour toujours'],
+    cupidon: ['L’archer se réveille', 'Sa flèche lie deux cœurs'],
     amoureux: ['Les amoureux se découvrent', 'Si l’un meurt, l’autre le suit'],
-    soeurs: ['Les deux sœurs se reconnaissent', 'En silence'],
-    voyante: ['La voyante se réveille', 'Elle perce un secret'],
-    renard: ['Le renard se réveille', 'Il flaire les environs'],
-    salvateur: ['Le salvateur se réveille', 'Il choisit qui protéger'],
+    soeurs: ['Les jumelles se reconnaissent', 'En silence'],
+    voyante: ['La médium se réveille', 'Elle perce un secret'],
+    renard: ['La pisteuse se réveille', 'Elle flaire les environs'],
+    salvateur: ['Le gardien se réveille', 'Il choisit qui protéger'],
     loups: ['Les loups-garous se réveillent', 'Ils choisissent leur victime'],
-    infect: ['L’infect père des loups', 'Une infection, une seule fois'],
-    gml: ['Le grand méchant loup', 'Il a encore faim'],
-    'loup-blanc': ['Le loup blanc se réveille', 'Trahira-t-il la meute ?'],
-    sorciere: ['La sorcière se réveille', 'Elle prépare ses potions'],
-    corbeau: ['Le corbeau se réveille', 'Il désigne un suspect'],
+    infect: ['Le loup maudit', 'Une morsure, une seule fois'],
+    gml: ['Le loup affamé', 'Il a encore faim'],
+    'loup-blanc': ['Le loup des neiges se réveille', 'Trahira-t-il la meute ?'],
+    sorciere: ['L’apothicaire se réveille', 'Elle prépare ses fioles'],
+    corbeau: ['Le délateur se réveille', 'Il dénonce un suspect'],
     aube: ['Le jour se lève', ''],
-    chasseur: ['Le chasseur tire', 'Une dernière balle'],
+    chasseur: ['Le braconnier tire', 'Une dernière balle'],
     successeur: ['Le maire désigne son successeur', ''],
     maire: ['Élection du maire', 'Sa voix comptera double'],
     debat: ['Le débat est ouvert', 'Accusez, défendez-vous'],
@@ -250,7 +250,7 @@
       if (a.t === 'spy') {
         if (st.k === 'loups' && st.data.spyOk && p.alive && p.role === 'petite-fille' && !s.powersLost && !s.spy[pid]) {
           s.spy[pid] = true;
-          if (this.rand() < 0.2) { s.night.pfCaught = pid; s.chats.loups.push({ from: null, txt: `Vous sentez un regard… la petite fille vous espionne : c’est ${p.name} !`, at: this.now() }); this.log(`Nuit ${s.n}`, `La petite fille (${p.name}) se fait repérer par les loups.`, [pid]); }
+          if (this.rand() < 0.2) { s.night.pfCaught = pid; s.chats.loups.push({ from: null, txt: `Vous sentez un regard… la curieuse vous épie : c’est ${p.name} !`, at: this.now() }); this.log(`Nuit ${s.n}`, `La curieuse (${p.name}) se fait repérer par les loups.`, [pid]); }
           this.touch();
         }
         return;
@@ -329,14 +329,14 @@
       if (st.k === 'voyante') {
         const t = this.P(v.target);
         s.know[p.id].push({ n: s.n, k: 'voyante', id: t.id, txt: `${t.name} est ${ROLES[t.role].nom}.`, role: t.role });
-        this.log(`Nuit ${s.n}`, `La voyante (${p.name}) découvre que ${t.name} est ${ROLES[t.role].nom}.`, [p.id, t.id]);
+        this.log(`Nuit ${s.n}`, `La médium (${p.name}) découvre que ${t.name} est ${ROLES[t.role].nom}.`, [p.id, t.id]);
       }
       if (st.k === 'renard') {
         const grp = this.foxGroup(v.target); const loup = grp.some(id => this.isWolf(this.P(id)));
         const noms = grp.map(id => this.nm(id)).join(', ');
         if (loup) s.know[p.id].push({ n: s.n, k: 'renard', txt: `Il y a au moins un loup parmi ${noms}.` });
-        else { s.foxOk = false; s.know[p.id].push({ n: s.n, k: 'renard', txt: `Aucun loup parmi ${noms}. Tu perds ton flair.` }); }
-        this.log(`Nuit ${s.n}`, `Le renard (${p.name}) flaire ${noms} : ${loup ? 'au moins un loup' : 'aucun loup, il perd son flair'}.`, [p.id]);
+        else { s.foxOk = false; s.know[p.id].push({ n: s.n, k: 'renard', txt: `Aucun loup parmi ${noms}. Tu perds la piste.` }); }
+        this.log(`Nuit ${s.n}`, `La pisteuse (${p.name}) flaire ${noms} : ${loup ? 'au moins un loup' : 'aucun loup, elle perd la piste'}.`, [p.id]);
       }
     }
     foxGroup(id) {
@@ -391,12 +391,12 @@
           if (!t && st.actors.length) { const al = shuffle(this.alive().map(p => p.id), this.rand); t = al.slice(0, 2); }
           if (t && t.length === 2) {
             const [a, b] = t.map(id => this.P(id)); a.lover = b.id; b.lover = a.id;
-            this.log('Nuit 1', `Cupidon unit ${a.name} et ${b.name}.`, [a.id, b.id]);
+            this.log('Nuit 1', `L’archer unit ${a.name} et ${b.name}.`, [a.id, b.id]);
             this.ins.push({ k: 'amoureux' });
           }
           break;
         }
-        case 'salvateur': { const v = one(); const t = v ? v.target : null; s.night.protect = t; s.salvLast = t; if (t) this.log(`Nuit ${s.n}`, `Le salvateur protège ${this.nm(t)}.`, [t]); break; }
+        case 'salvateur': { const v = one(); const t = v ? v.target : null; s.night.protect = t; s.salvLast = t; if (t) this.log(`Nuit ${s.n}`, `Le gardien protège ${this.nm(t)}.`, [t]); break; }
         case 'loups': {
           const tally = {}; st.actors.forEach(id => { const v = A[id]; if (v && v.target) tally[v.target] = (tally[v.target] || 0) + 1; });
           const max = Math.max(0, ...Object.values(tally));
@@ -406,21 +406,21 @@
           break;
         }
         case 'infect': { const v = one(); if (v && v.yes && this.attackLands()) { s.night.infect = true; s.infectUsed = true; } break; }
-        case 'gml': { const v = one(); if (v && v.target) { s.night.gmlTarget = v.target; this.log(`Nuit ${s.n}`, `Le grand méchant loup attaque aussi ${this.nm(v.target)}.`, [v.target]); } break; }
-        case 'loup-blanc': { const v = one(); if (v && v.target) { s.night.lbTarget = v.target; this.log(`Nuit ${s.n}`, `Le loup blanc trahit la meute et attaque ${this.nm(v.target)}.`, [v.target]); } break; }
+        case 'gml': { const v = one(); if (v && v.target) { s.night.gmlTarget = v.target; this.log(`Nuit ${s.n}`, `Le loup affamé attaque aussi ${this.nm(v.target)}.`, [v.target]); } break; }
+        case 'loup-blanc': { const v = one(); if (v && v.target) { s.night.lbTarget = v.target; this.log(`Nuit ${s.n}`, `Le loup des neiges trahit la meute et attaque ${this.nm(v.target)}.`, [v.target]); } break; }
         case 'sorciere': {
           const v = one(); if (v) {
-            if (v.save && st.data.victim) { s.night.saved = true; s.witch.vie = false; this.log(`Nuit ${s.n}`, `La sorcière sauve ${this.nm(st.data.victim)} avec sa potion de vie.`, [st.data.victim]); }
-            if (v.kill) { s.night.witchKill = v.kill; s.witch.mort = false; this.log(`Nuit ${s.n}`, `La sorcière empoisonne ${this.nm(v.kill)}.`, [v.kill]); }
+            if (v.save && st.data.victim) { s.night.saved = true; s.witch.vie = false; this.log(`Nuit ${s.n}`, `L’apothicaire sauve ${this.nm(st.data.victim)} avec son antidote.`, [st.data.victim]); }
+            if (v.kill) { s.night.witchKill = v.kill; s.witch.mort = false; this.log(`Nuit ${s.n}`, `L’apothicaire empoisonne ${this.nm(v.kill)}.`, [v.kill]); }
           }
           break;
         }
-        case 'corbeau': { const v = one(); s.raven = v && v.target ? v.target : null; if (s.raven) this.log(`Nuit ${s.n}`, `Le corbeau désigne ${this.nm(s.raven)}.`, [s.raven]); break; }
+        case 'corbeau': { const v = one(); s.raven = v && v.target ? v.target : null; if (s.raven) this.log(`Nuit ${s.n}`, `Le délateur dénonce ${this.nm(s.raven)}.`, [s.raven]); break; }
         case 'chasseur': {
           const v = one(); if (v && v.target) {
-            this.log(this.lbl(), `Le chasseur ${this.nm(st.actors[0])} abat ${this.nm(v.target)} (${this.rn(v.target)}).`, [v.target]);
+            this.log(this.lbl(), `Le braconnier ${this.nm(st.actors[0])} abat ${this.nm(v.target)} (${this.rn(v.target)}).`, [v.target]);
             const data = { kind: 'chasseur', elim: v.target };
-            this.ins.push({ k: 'verdict', title: `Le chasseur abat ${this.nm(v.target)}`, sub: this.s.settings.reveal ? this.rn(v.target) : '', data });
+            this.ins.push({ k: 'verdict', title: `Le braconnier abat ${this.nm(v.target)}`, sub: this.s.settings.reveal ? this.rn(v.target) : '', data });
             data.morts = this.killDiff(v.target, 'chasseur');
             if (data.morts.length > 1) data.chagrin = true;
           }
@@ -466,11 +466,11 @@
         const p = this.P(elim);
         if (p.role === 'idiot' && !p.idiotRevealed && why !== 'bouc' && !s.powersLost) {
           p.idiotRevealed = true; p.canVote = false; data.why = 'idiot';
-          this.log(`Jour ${s.n}`, `Le village vote contre ${p.name}… c’est l’idiot du village : il est épargné mais ne votera plus.`, [p.id]);
-          this.ins.push({ k: 'verdict', title: `${p.name} est l’idiot du village`, sub: 'Épargné, mais il ne votera plus', data });
+          this.log(`Jour ${s.n}`, `Le village vote contre ${p.name}… c’est le fou du village : il est gracié mais ne votera plus.`, [p.id]);
+          this.ins.push({ k: 'verdict', title: `${p.name} est le fou du village`, sub: 'Gracié, mais il ne votera plus', data });
         } else {
-          this.log(`Jour ${s.n}`, `${why === 'bouc' ? 'Égalité : le bouc émissaire' : 'Le village élimine'} ${p.name} (${ROLES[p.role].nom})${why === 'bouc' ? ' paie' : ''}.`, [p.id]);
-          this.ins.push({ k: 'verdict', title: why === 'bouc' ? `Égalité : ${p.name}, le bouc émissaire, est éliminé` : `${p.name} est éliminé`, sub: s.settings.reveal ? ROLES[p.role].nom : '', data });
+          this.log(`Jour ${s.n}`, `${why === 'bouc' ? 'Égalité : le chevrier' : 'Le village élimine'} ${p.name} (${ROLES[p.role].nom})${why === 'bouc' ? ' paie' : ''}.`, [p.id]);
+          this.ins.push({ k: 'verdict', title: why === 'bouc' ? `Égalité : ${p.name}, le chevrier, est sacrifié` : `${p.name} est éliminé`, sub: s.settings.reveal ? ROLES[p.role].nom : '', data });
           this.ins.push({ k: 'paroles', actors: [p.id], title: `Dernières paroles de ${p.name}`, sub: '', data: { id: p.id } });
           data.morts = this.killDiff(p.id, why === 'bouc' ? 'bouc' : 'vote');
           if (data.morts.length > 1) data.chagrin = true;
@@ -495,11 +495,11 @@
       const t = N.wolfTarget;
       if (t) {
         const p = this.P(t);
-        if (N.protect === t) this.log(`Nuit ${s.n}`, `${p.name} est sauvé par le salvateur.`, [t]);
-        else if (p.role === 'ancien' && !s.ancienHit && !s.powersLost) { s.ancienHit = true; this.log(`Nuit ${s.n}`, `L’ancien ${p.name} résiste à l’attaque des loups.`, [t]); }
+        if (N.protect === t) this.log(`Nuit ${s.n}`, `${p.name} est sauvé par le gardien.`, [t]);
+        else if (p.role === 'ancien' && !s.ancienHit && !s.powersLost) { s.ancienHit = true; this.log(`Nuit ${s.n}`, `Le doyen ${p.name} résiste à l’attaque des loups.`, [t]); }
         else if (N.infect) {
-          p.camp = 'loups'; p.infected = true; s.know[p.id].push({ n: s.n, k: 'infect', txt: 'Tu as été infecté : tu es désormais un loup-garou. Tu gardes ton pouvoir, mais tu joues avec la meute.' });
-          this.log(`Nuit ${s.n}`, `L’infect père des loups transforme ${p.name} en loup-garou.`, [t]);
+          p.camp = 'loups'; p.infected = true; s.know[p.id].push({ n: s.n, k: 'infect', txt: 'Tu as été mordu : tu es désormais un loup-garou. Tu gardes ton pouvoir, mais tu joues avec la meute.' });
+          this.log(`Nuit ${s.n}`, `Le loup maudit transforme ${p.name} en loup-garou.`, [t]);
         }
         else if (N.saved) { /* déjà journalisé */ }
         else morts.push([t, 'loups']);
@@ -507,8 +507,8 @@
       if (N.gmlTarget) {
         const p = this.P(N.gmlTarget);
         if (p && p.alive) {
-          if (N.protect === p.id) this.log(`Nuit ${s.n}`, `${p.name} est sauvé par le salvateur.`, [p.id]);
-          else if (p.role === 'ancien' && !s.ancienHit && !s.powersLost) { s.ancienHit = true; this.log(`Nuit ${s.n}`, `L’ancien ${p.name} résiste à l’attaque.`, [p.id]); }
+          if (N.protect === p.id) this.log(`Nuit ${s.n}`, `${p.name} est sauvé par le gardien.`, [p.id]);
+          else if (p.role === 'ancien' && !s.ancienHit && !s.powersLost) { s.ancienHit = true; this.log(`Nuit ${s.n}`, `Le doyen ${p.name} résiste à l’attaque.`, [p.id]); }
           else morts.push([p.id, 'loups']);
         }
       }
@@ -533,7 +533,7 @@
       if (cause !== 'vote' && cause !== 'bouc' && cause !== 'chasseur') this.log(this.lbl(), `${p.name} meurt (${ROLES[p.role].nom})${cause === 'chagrin' ? ', de chagrin' : ''}.`, [id]);
       if (this.isWolf(p)) s.wolfDied = true;
       if (p.role === 'ancien' && ['vote', 'chasseur', 'sorciere', 'bouc'].includes(cause) && !s.powersLost) {
-        s.powersLost = true; this.log(this.lbl(), 'L’ancien a été tué par le village : les villageois perdent leurs pouvoirs.');
+        s.powersLost = true; this.log(this.lbl(), 'Le doyen a été tué par le village : les habitants perdent leurs pouvoirs.');
       }
       if (p.role === 'chasseur' && !s.powersLost && this.alive().length > 0) this.ins.push({ k: 'chasseur', actors: [p.id] });
       if (p.mayor && this.alive().length > 0) { p.mayor = false; this.ins.push({ k: 'successeur', actors: [p.id] }); }
@@ -554,7 +554,7 @@
     }
     finish(w) {
       const s = this.s; s.winner = w; s.done = true; s.phase = 'fin';
-      this.log('Fin', { village: 'Les villageois gagnent.', loups: 'Les loups-garous gagnent.', amoureux: 'Les amoureux gagnent.', 'loup-blanc': 'Le loup blanc gagne seul.', personne: 'Personne ne survit.' }[w]);
+      this.log('Fin', { village: 'Les villageois gagnent.', loups: 'Les loups-garous gagnent.', amoureux: 'Les amoureux gagnent.', 'loup-blanc': 'Le loup des neiges gagne seul.', personne: 'Personne ne survit.' }[w]);
       const st = { k: 'fin', id: ++s.seq, data: { winner: w }, actors: [], title: 'Fin de la partie', sub: '', voice: ['v_' + w] };
       s.step = st; s.timer = null; s.queue = [];
       this.emit({ type: 'step', step: st }); this.touch();
@@ -636,7 +636,7 @@
           switch (st.k) {
             case 'cupidon': return Object.assign(base, { screen: 'pick', title: 'Qui tombe amoureux ?', sub: 'Choisis deux joueurs (toi compris si tu veux).', options: o, max: 2, min: 2, mine });
             case 'amoureux': return Object.assign(base, { screen: 'info', title: 'Tu es amoureux', sub: `Ton âme sœur : ${this.nm(p.lover)}. Si l’un de vous meurt, l’autre le suit.`, who: p.lover, ack: true });
-            case 'soeurs': { const o2 = s.players.find(x => x.role === 'soeur' && x.id !== p.id); return Object.assign(base, { screen: 'info', title: 'Ta sœur', sub: `${o2 ? o2.name : '?'} est ta sœur. Vous pourrez vous chuchoter des messages chaque nuit.`, who: o2 && o2.id, ack: true }); }
+            case 'soeurs': { const o2 = s.players.find(x => x.role === 'soeur' && x.id !== p.id); return Object.assign(base, { screen: 'info', title: 'Ta jumelle', sub: `${o2 ? o2.name : '?'} est ta jumelle. Vous pourrez vous chuchoter des messages chaque nuit.`, who: o2 && o2.id, ack: true }); }
             case 'voyante': return Object.assign(base, { screen: 'pick', title: 'Qui veux-tu sonder ?', sub: 'Tu découvriras son vrai rôle.', options: o, max: 1, mine, result: mine ? s.know[p.id].slice(-1)[0] : null });
             case 'renard': return Object.assign(base, { screen: 'pick', title: 'Qui veux-tu flairer ?', sub: 'Tu sauras s’il y a un loup parmi lui et ses deux voisins.', options: o, max: 1, mine, result: mine ? s.know[p.id].slice(-1)[0] : null });
             case 'salvateur': return Object.assign(base, { screen: 'pick', title: 'Qui protéger cette nuit ?', sub: s.salvLast ? `Pas ${this.nm(s.salvLast)}, déjà protégé la nuit dernière.` : 'Tu peux te protéger toi-même.', options: o, max: 1, mine, none: 'Personne' });
@@ -644,10 +644,10 @@
               const picks = {}; st.actors.forEach(id => { if (s.acts[id]) picks[id] = s.acts[id].target; });
               return Object.assign(base, { screen: 'loups', title: 'Qui dévorer cette nuit ?', sub: st.actors.length > 1 ? 'Mettez-vous d’accord : votre choix doit être le même.' : 'Choisis ta victime.', options: o, max: 1, mine, picks, pfCaught: s.night.pfCaught || null });
             }
-            case 'infect': return Object.assign(base, { screen: 'yesno', title: `Infecter ${this.nm(s.night.wolfTarget)} ?`, sub: 'Au lieu de mourir, la victime deviendra un loup-garou. Une seule fois par partie.', who: s.night.wolfTarget, mine });
+            case 'infect': return Object.assign(base, { screen: 'yesno', title: `Mordre ${this.nm(s.night.wolfTarget)} ?`, sub: 'Au lieu de mourir, la victime deviendra un loup-garou. Une seule fois par partie.', who: s.night.wolfTarget, mine });
             case 'gml': return Object.assign(base, { screen: 'pick', title: 'Une seconde victime ?', sub: 'Tu dévores seul ce joueur.', options: o, max: 1, mine });
             case 'loup-blanc': return Object.assign(base, { screen: 'pick', title: 'Trahir la meute ?', sub: 'Tu peux dévorer un loup cette nuit.', options: o, max: 1, mine, none: 'Personne cette nuit' });
-            case 'sorciere': return Object.assign(base, { screen: 'sorciere', title: 'Tes potions', victim: st.data.victim || null, vie: s.witch.vie, mort: s.witch.mort, options: o, mine });
+            case 'sorciere': return Object.assign(base, { screen: 'sorciere', title: 'Tes fioles', victim: st.data.victim || null, vie: s.witch.vie, mort: s.witch.mort, options: o, mine });
             case 'corbeau': return Object.assign(base, { screen: 'pick', title: 'Qui désigner ?', sub: 'Il partira avec deux voix contre lui au prochain vote.', options: o, max: 1, mine, none: 'Personne' });
           }
         }
@@ -660,7 +660,7 @@
       // jour
       if (st.k === 'maire') return Object.assign(base, { screen: 'vote', title: 'Qui élire maire ?', sub: 'Sa voix comptera double.', options: this.options(st, p), mine });
       if (st.k === 'vote') {
-        if (!isActor) return Object.assign(base, { screen: 'day', msg: p.idiotRevealed ? 'Tu ne votes plus : tu es l’idiot du village.' : 'Tu ne votes pas.' });
+        if (!isActor) return Object.assign(base, { screen: 'day', msg: p.idiotRevealed ? 'Tu ne votes plus : tu es le fou du village.' : 'Tu ne votes pas.' });
         return Object.assign(base, { screen: 'vote', title: 'Qui doit quitter le village ?', sub: p.mayor ? 'Tu es maire : ta voix compte double.' : 'Ton vote sera révélé à l’écran.', options: this.options(st, p), mine });
       }
       if (st.k === 'debat') return Object.assign(base, { screen: 'debat', options: this.alive().filter(x => x.id !== p.id).map(x => x.id), accuse: s.accus[p.id] || null, pret: !!(mine && mine.pret) });

@@ -1,4 +1,4 @@
-/* Loup-garou — écran de la télé : héberge la partie, publie l'état, met en scène. */
+/* Hurlune — écran de la télé : héberge la partie, publie l'état, met en scène. */
 (() => {
   'use strict';
   const N = LG_NET, E = LG_ENGINE, R = LG_ROLES, AU = LG_AUDIO;
@@ -224,7 +224,7 @@
 
   /* ----- jeu ----- */
   const NOM_ROLE_ETAPE = { cupidon: 'cupidon', voyante: 'voyante', renard: 'renard', salvateur: 'salvateur', loups: 'loup-garou', infect: 'infect', gml: 'grand-mechant-loup', 'loup-blanc': 'loup-blanc', sorciere: 'sorciere', corbeau: 'corbeau', amoureux: 'cupidon', soeurs: 'soeur', chasseur: 'chasseur' };
-  const CAUSE = { loups: 'Dévoré par les loups', sorciere: 'Empoisonné par la sorcière', 'loup-blanc': 'Trahi par le loup blanc', chagrin: 'Mort de chagrin', vote: 'Éliminé par le village', chasseur: 'Abattu par le chasseur', bouc: 'Bouc émissaire' };
+  const CAUSE = { loups: 'Dévoré par les loups', sorciere: 'Empoisonné par l’apothicaire', 'loup-blanc': 'Trahi par le loup des neiges', chagrin: 'Mort de chagrin', vote: 'Éliminé par le village', chasseur: 'Abattu par le braconnier', bouc: 'Sacrifié, en chevrier' };
 
   function renderStep(st) {
     const s = game.s, pub = game.publicView();
@@ -274,7 +274,7 @@
     const vl = z.querySelector('#vl');
     votes.slice(0, 12).forEach((v, i) => setTimeout(() => {
       if (!vl.isConnected) return;
-      const from = v.from === 'corbeau' ? `<div class="ini" style="width:48px;height:48px;border:2px solid var(--red2);color:var(--red2);font-size:14px">CRB</div><b>Le corbeau</b>` : `${avatar(v.from)}<b>${esc(P(v.from).name)}</b>`;
+      const from = v.from === 'corbeau' ? `<div class="ini" style="width:48px;height:48px;border:2px solid var(--red2);color:var(--red2);font-size:14px">DÉL</div><b>Le délateur</b>` : `${avatar(v.from)}<b>${esc(P(v.from).name)}</b>`;
       const el = document.createElement('div'); el.innerHTML = `${from}<span class="fl">→</span>${avatar(v.to)}<b>${esc(P(v.to).name)}</b>${v.w > 1 ? `<span class="w">×${v.w}</span>` : ''}`; vl.appendChild(el); AU.tick(i % 2);
       if (vl.children.length > 7) vl.removeChild(vl.firstChild);
     }, 400 + i * 450));
@@ -286,7 +286,7 @@
     const accN = {}; if (pub.accus) Object.values(pub.accus).forEach(t => accN[t] = (accN[t] || 0) + 1);
     $('#rangee').innerHTML = s.players.map(p => {
       const pp = pub.players.find(x => x.id === p.id);
-      const role = pp.role && !p.alive ? `<span class="rl">${esc(R.ROLES[pp.role].nom)}</span>` : (p.idiotRevealed ? `<span class="rl">Idiot</span>` : '');
+      const role = pp.role && !p.alive ? `<span class="rl">${esc(R.ROLES[pp.role].nom)}</span>` : (p.idiotRevealed ? `<span class="rl">Fou</span>` : '');
       return `<div class="pj${p.alive ? '' : ' mort'}">${avatar(p.id)}${p.mayor ? '<span class="mb">MAIRE</span>' : ''}${!p.conn ? '<span class="off" title="déconnecté"></span>' : ''}${accN[p.id] ? `<span class="acc">${accN[p.id]}</span>` : ''}${pub.raven === p.id ? '<span class="crb">+2</span>' : ''}${st.k === 'distrib' && p.ready ? '<span class="ok">✓</span>' : ''}<b>${esc(p.name)}</b>${role}</div>`;
     }).join('');
     $('#vivants').textContent = `${game.alive().length} en vie`;
@@ -318,13 +318,13 @@
   }
 
   /* ----- fin ----- */
-  const VICT = { village: ['Les villageois ont gagné', 'victoire-village'], loups: ['Les loups-garous ont gagné', 'victoire-loups'], amoureux: ['Les amoureux ont gagné', 'victoire-village'], 'loup-blanc': ['Le loup blanc a gagné', 'victoire-loups'], personne: ['Personne ne survit', 'cimetiere'] };
+  const VICT = { village: ['Les villageois ont gagné', 'victoire-village'], loups: ['Les loups-garous ont gagné', 'victoire-loups'], amoureux: ['Les amoureux ont gagné', 'victoire-village'], 'loup-blanc': ['Le loup des neiges a gagné', 'victoire-loups'], personne: ['Personne ne survit', 'cimetiere'] };
   function renderFin() {
     const s = game.s, pub = game.publicView(); const w = VICT[s.winner] || VICT.personne;
     bg(w[1]);
     $('#fin .ti h1').textContent = w[0];
     $('#fin .ti p').textContent = `Après ${s.n} nuit${s.n > 1 ? 's' : ''}. Voici qui était qui.`;
-    $('#roles').innerHTML = s.players.map(p => `<div class="rc${pub.won.includes(p.id) ? ' gagne' : ''}${p.alive ? '' : ' mort'}"><div class="cd"><img src="${IMG(p.role)}" alt="">${avatar(p.id)}</div><b>${esc(p.name)}</b><span>${esc(R.ROLES[p.role].nom)}${p.infected ? ' (infecté)' : ''}${p.lover ? ' · amoureux' : ''}</span></div>`).join('');
+    $('#roles').innerHTML = s.players.map(p => `<div class="rc${pub.won.includes(p.id) ? ' gagne' : ''}${p.alive ? '' : ' mort'}"><div class="cd"><img src="${IMG(p.role)}" alt="">${avatar(p.id)}</div><b>${esc(p.name)}</b><span>${esc(R.ROLES[p.role].nom)}${p.infected ? ' (mordu)' : ''}${p.lover ? ' · amoureux' : ''}</span></div>`).join('');
     renderParis();
   }
   function renderParis() {
