@@ -35,7 +35,7 @@
 
   /* ---------- accueil sur un téléphone (mise en page façon Netflix) ---------- */
   if (!phone) return;
-  const HERO = { src: 'img/scenes/victoire-loups.jpg', pos: '46% 30%' };
+  const HERO = { src: 'img/scenes/accueil-mobile.jpg', pos: '50% 30%' };
   HL.ready = new Promise(resolve => {
     document.documentElement.classList.add('tel');
     const R = root.LG_ROLES;
