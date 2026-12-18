@@ -57,7 +57,7 @@
   let lastSig = '';
   function render(force) {
     if (!me.name && !me.meneur) { updateJoinMeneur(); return; }
-    const sig = JSON.stringify([priv, pub && [pub.phase, pub.step && pub.step.id, pub.step && pub.step.done, pub.players.map(p => [p.id, p.name, p.alive, p.role, p.mayor]), pub.canStart, pub.mode, pub.meneur, pub.accus, pub.raven, pub.nbVotes, pub.cycle], Object.keys(avatars).length, sel, witch, revealed]);
+    const sig = JSON.stringify([priv, pub && [pub.phase, pub.step && pub.step.id, pub.step && pub.step.done, pub.players.map(p => [p.id, p.name, p.alive, p.role, p.mayor]), pub.canStart, pub.mode, pub.settings && pub.settings.packs, pub.meneur, pub.accus, pub.raven, pub.nbVotes, pub.cycle], Object.keys(avatars).length, sel, witch, revealed]);
     if (sig === lastSig && !force) return; lastSig = sig;
     const ci = $('#ci'); const cv = ci ? ci.value : null; const cf = document.activeElement === ci;
     draw();
@@ -193,7 +193,7 @@
     },
     fin(ui) {
       const W = { village: 'Les villageois ont gagné', loups: 'Les loups-garous ont gagné', amoureux: 'Les amoureux ont gagné', 'loup-blanc': 'Le loup des neiges a gagné', personne: 'Personne ne survit' }[ui.winner];
-      return `<h1 class="t">${ui.won ? 'Victoire !' : 'Défaite…'}</h1><p class="sub">${esc(W)}. Tu étais ${esc(priv.you.nom)}${priv.you.infected ? ' (mordu)' : ''}.</p>${roleCard(priv.you, true)}<p class="sub" style="margin-top:14px">Regarde la télé pour le récap de la partie. Pour rejouer, garde cette page ouverte.</p>`;
+      return `<h1 class="t">${ui.won ? 'Victoire !' : 'Défaite…'}</h1><p class="sub">${esc(W)}. Tu étais ${esc(priv.you.nom)}${priv.you.infected ? ' (mordu)' : ''}.</p>${roleCard(priv.you, true)}<p class="sub" style="margin-top:14px">Regarde la télé pour le récap de la partie. ${priv.first ? 'Tu es l’organisateur : relance quand tout le monde est prêt.' : 'Pour rejouer, garde cette page ouverte.'}</p>${priv.first ? '<button class="btn" data-a="rejouer">Rejouer avec les mêmes joueurs</button>' : ''}`;
     },
     wait() { return `<h1 class="t">Patience</h1><p class="sub">Regarde la télé.</p>`; }
   };
@@ -201,14 +201,21 @@
   function drawLobby() {
     const n = pub.players.length;
     let h = `<div class="big">${avatar(me.pid)}<h1 class="t" style="margin:0">${esc(me.name)}</h1><p class="sub" style="margin:0">Tu es dans la partie ! ${n} joueur${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}. Regarde la télé.</p></div>`;
-    if (priv.first) h += `<div class="box"><h3>Tu es l’organisateur</h3><p class="sub" style="margin:0 0 12px">${esc(pub.canStart || 'Tout le monde est là ? Lance la partie.')}</p><button class="btn" data-a="start" ${pub.canStart ? 'disabled' : ''}>Lancer la partie</button></div>`;
+    if (priv.first) {
+      const pk = (pub.settings && pub.settings.packs) || {}, md = pub.mode;
+      const on = c => c ? ' on' : '';
+      h += `<div class="box"><h3>Tu es l’organisateur</h3><p class="sub" style="margin:0 0 12px">Tu règles et lances la partie d’ici.</p>`
+        + `<div class="opt"><small>Qui raconte ?</small><div class="seg"><button class="${on(md === 'auto')}" data-a="cfgmode" data-v="auto">La télé</button><button class="${on(md === 'humain')}" data-a="cfgmode" data-v="humain">Un meneur</button></div></div>`
+        + `<div class="opt"><small>Rôles en jeu</small><div class="seg"><button class="on" disabled>Base</button><button class="${on(pk.plus)}" data-a="cfgpack" data-v="plus">Classiques&nbsp;+</button><button class="${on(pk.speciaux)}" data-a="cfgpack" data-v="speciaux">Loups spéciaux</button></div></div>`
+        + `<p class="sub" style="margin:12px 0">${esc(pub.canStart || 'Tout le monde est là ? Lance la partie.')}</p><button class="btn" data-a="start" ${pub.canStart ? 'disabled' : ''}>Lancer la partie</button></div>`;
+    }
     h += `<button class="btn gh" data-a="edit" style="margin-top:14px">Modifier mon prénom ou ma photo</button>`;
     app.innerHTML = h;
   }
   function drawMeneur() {
     const v = priv; const st = v.step;
     let h = `<h1 class="t">Meneur</h1>`;
-    if (!st || v.phase === 'lobby') { app.innerHTML = h + `<p class="sub">Tu mènes la partie sans jouer. Lance la partie depuis la télé quand tout le monde est là. Ici, tu verras le texte à lire et tous les rôles.</p>`; return; }
+    if (!st || v.phase === 'lobby') { app.innerHTML = h + `<p class="sub">Tu mènes la partie sans jouer. Le premier inscrit la lance depuis son téléphone (ou depuis la télé) quand tout le monde est là. Ici, tu verras le texte à lire et tous les rôles.</p>`; return; }
     h += `<div class="box"><h3>${esc(st.title)}${st.fake ? ' · rôle absent ou mort : fais semblant' : ''}</h3><p style="font-size:18px;line-height:1.5">${esc((st.voice || []).map(id => NARR[id]).filter(Boolean).join(' ')) || esc(st.sub || '')}</p></div>`;
     if (st.actors && st.actors.length) h += `<div class="box lst"><h3>Qui doit agir</h3>${st.actors.map(a => `<div>${avatar(a.id)}<b>${esc(a.name)}</b><small style="margin-left:auto">${a.done ? '✓ fait' : 'en attente'}</small></div>`).join('')}</div>`;
     if (v.detail && v.detail.length) h += `<div class="box"><h3>Détails (secret)</h3>${v.detail.map(d => `<div>${esc(d)}</div>`).join('')}</div>`;
@@ -247,6 +254,9 @@
       case 'pret': send({ t: 'pret', step, on: !ui.pret }); break;
       case 'bet': send({ t: 'bet', camp: b.dataset.c }); break;
       case 'start': send({ t: 'start' }); break;
+      case 'cfgmode': send({ t: 'config', mode: b.dataset.v }); break;
+      case 'cfgpack': { const p = Object.assign({}, (pub.settings && pub.settings.packs) || {}); p[b.dataset.v] = !p[b.dataset.v]; send({ t: 'config', packs: p }); break; }
+      case 'rejouer': send({ t: 'rejouer' }); break;
       case 'edit': me.name = null; me.meneur = false; save(); priv = null; renderJoin(); break;
       case 'mnext': send({ t: 'next' }); break;
       case 'mplus': send({ t: 'plus30' }); break;

@@ -6,6 +6,7 @@
   const qs = new URLSearchParams(location.search);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const td = new TextDecoder(), te = new TextEncoder();
+  const CAST = window.HL_CAST || { rx: false, ready: Promise.resolve(), rxSend() {} };
 
   /* ---------- mise à l'échelle 1920×1080 ---------- */
   function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $('#stage').style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }
@@ -16,7 +17,7 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
   let sess, game, client, roomKey, hostPriv; const keys = {}; let avatars = {};
   const lastSeen = {}; let lastRev = -1, lastPriv = {}, lastPub = 0, saveT = 0;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sess)); } catch (e) {} };
+  const save = () => { try { sess.t = Date.now(); localStorage.setItem(KEY, JSON.stringify(sess)); } catch (e) {} };
 
   const IMG = r => `img/cards/${(R.ROLES[r] || {}).img || 'villageois'}.jpg`;
   const SCN = k => `img/scenes/${k}.jpg`;
@@ -31,6 +32,9 @@
   async function init() {
     sess = qs.has('nouvelle') ? null : load();
     if (sess && sess.v !== 1) sess = null;
+    // via Google Cast : on ne reprend qu'une partie en cours et récente, sinon nouvelle salle
+    if (sess && CAST.rx && !(sess.state && sess.state.phase === 'jeu' && Date.now() - (sess.t || 0) < 3 * 3600e3)) sess = null;
+    if (CAST.rx) { document.body.classList.add('cast'); AU.unlock(); }
     if (!sess) {
       const k = new Uint8Array(16); crypto.getRandomValues(k); const h = await N.ecdh();
       sess = { v: 1, room: N.rid(10), rk: N.b64u.enc(k), hj: h.jwk, hp: h.pub, pubs: {}, state: null, av: {}, broker: null };
@@ -53,6 +57,7 @@
     client.on('connect', () => { lastRev = -1; lastPriv = {}; republishAvatars(); });
     republishAvatars();
     buildQR();
+    CAST.rxSend({ join: joinUrl() });
     AU.preload(Object.keys(LG_NARR));
     setInterval(loop, 250);
     render(true);
@@ -150,7 +155,7 @@
 
   function render(force) {
     const s = game.s;
-    if (s.phase === 'lobby') { show('lobby'); bg('titre'); $('#vg').className = 'vg lourd'; renderLobby(); curStep = null; return; }
+    if (s.phase === 'lobby') { $('#recap').classList.remove('on'); show('lobby'); bg('titre'); $('#vg').className = 'vg lourd'; renderLobby(); curStep = null; return; }
     if (s.phase === 'fin') { show('fin'); $('#vg').className = 'vg'; if (curStep !== 'fin' + s.step.id || force) { curStep = 'fin' + s.step.id; renderFin(); } else renderParis(); return; }
     show('jeu'); $('#vg').className = 'vg';
     const st = s.step; if (!st) return;
@@ -175,8 +180,9 @@
     $('#grid').querySelectorAll('.slot[data-id]').forEach(el => el.onclick = () => { const id = el.dataset.id; if (kick === id) { game.removePlayer(id); delete avatars[id]; kick = null; } else { kick = id; setTimeout(() => { if (kick === id) { kick = null; renderLobby(); } }, 3000); } renderLobby(); });
     const err = game.canStart();
     $('#bGo').disabled = !!err; $('#why').textContent = err || `${ps.length} joueurs prêts. Que la nuit commence !`;
+    if (CAST.rx) $('#why').textContent = (err ? err + ' ' : `${ps.length} joueurs prêts. `) + 'Le premier inscrit règle et lance la partie depuis son téléphone.';
     $('#modeTxt').textContent = s.mode === 'auto' ? 'Meneur automatique : la télé raconte' : (s.meneur ? 'Meneur humain connecté' : 'Meneur humain : en attente de son téléphone');
-    if (!AU.ctx || AU.ctx.state !== 'running') $('#son').style.display = 'block';
+    if (!CAST.rx && (!AU.ctx || AU.ctx.state !== 'running')) $('#son').style.display = 'block';
     if ($('#reg').classList.contains('on')) renderReg();
   }
   $('#bGo').onclick = () => { AU.unlock(); const e = game.start(); if (e) $('#why').textContent = e; };
@@ -363,5 +369,5 @@
   });
 
   window.__lg = { get game() { return game; }, joinUrl: () => joinUrl() };
-  init();
+  CAST.ready.then(init);
 })();

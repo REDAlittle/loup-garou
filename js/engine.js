@@ -79,6 +79,18 @@
     }
     setConn(id, on) { const p = this.P(id); if (p && p.conn !== on) { p.conn = on; this.touch(); } }
     setMeneur(id) { if (this.s.mode === 'humain' && (!this.s.meneur || this.s.meneur === id)) { this.s.meneur = id; this.touch(); return true; } return false; }
+    isFirst(pid) { const f = this.s.players[0]; return !!f && f.id === pid; }
+    /* réglages envoyés par le téléphone de l'organisateur (premier inscrit) : meneur et paquets de rôles */
+    configPhone(a) {
+      const st = this.s.settings; const patch = {};
+      if (a.mode === 'auto' || a.mode === 'humain') patch.mode = a.mode;
+      if (a.packs && typeof a.packs === 'object') {
+        const p = { base: true }; for (const k of Object.keys(st.packs)) if (k !== 'base') p[k] = !!a.packs[k];
+        patch.packs = p;
+        if (st.comp) { const c = Object.assign({}, st.comp); for (const pk in p) if (!p[pk] && R.PACKS[pk]) R.PACKS[pk].roles.forEach(r => delete c[r]); patch.comp = c; }
+      }
+      if (Object.keys(patch).length) this.configure(patch);
+    }
     configure(patch) {
       const st = this.s.settings;
       for (const k in patch) if (k in st) st[k] = patch[k];
@@ -234,6 +246,8 @@
     act(pid, a) {
       const s = this.s; if (!a || !a.t) return;
       if (a.t === 'start') { if (s.phase === 'lobby' && s.players[0] && s.players[0].id === pid) return this.start(); return; }
+      if (a.t === 'config') { if (s.phase === 'lobby' && this.isFirst(pid)) this.configPhone(a); return; }
+      if (a.t === 'rejouer') { if (s.phase === 'fin' && this.isFirst(pid)) this.restart(); return; }
       if (a.t === 'bet') { const p = this.P(pid); if (p && !p.alive && !s.bets[pid] && ['village', 'loups', 'amoureux', 'loup-blanc'].includes(a.camp)) { s.bets[pid] = a.camp; this.touch(); } return; }
       if (pid === s.meneur) return this.meneurAct(a);
       const st = s.step; if (!st || s.done) return;
@@ -612,7 +626,7 @@
       out.know = s.know[pid] || [];
       if (p.role === 'sorciere') out.potions = { vie: s.witch.vie, mort: s.witch.mort };
       if (p.role === 'salvateur') out.salvLast = s.salvLast;
-      if (s.phase === 'fin') { out.ui = { screen: 'fin', winner: s.winner, won: this.won(p) }; return out; }
+      if (s.phase === 'fin') { out.first = this.isFirst(pid); out.ui = { screen: 'fin', winner: s.winner, won: this.won(p) }; return out; }
       if (!p.alive) {
         out.ghost = { roles: s.players.map(x => ({ id: x.id, role: x.role, alive: x.alive, lover: x.lover, infected: x.infected })), bet: s.bets[pid] || null };
       }
