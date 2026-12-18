@@ -312,7 +312,7 @@
   function renderJoin() {
     header();
     shot = me.selfie || null;
-    app.innerHTML = `<h1 class="t">Rejoindre la partie</h1><p class="sub">Ton prénom et un selfie : ils s’afficheront sur la télé.</p>
+    app.innerHTML = `<h1 class="t">Rejoindre la partie</h1><p class="sub">Ton prénom, et un selfie si tu veux : ils s’afficheront sur la télé.</p>
       <div class="selfie" id="sf">${shot ? `<img class="pris" src="${esc(shot)}" alt="">` : '<span>Pas encore de photo</span>'}</div>
       <div class="row" style="margin-bottom:14px"><button class="btn gh" id="bCam">${shot ? 'Reprendre la photo' : 'Activer la caméra'}</button></div>
       <input id="nom" maxlength="16" placeholder="Ton prénom" autocomplete="given-name" enterkeyhint="go" value="${esc(me.name || me.lastName || '')}">

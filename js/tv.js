@@ -26,8 +26,11 @@
     const p = P(id); const src = avatars[id];
     if (src) return `<img class="av ${cls || ''}" src="${esc(src)}" alt="">`;
     const ini = p ? p.name.trim().charAt(0).toUpperCase() : '?';
-    return `<div class="ini ${cls || ''}">${esc(ini)}</div>`;
+    return `<div class="ini ${cls || ''}" style="background:${teinte(id)}">${esc(ini)}</div>`;
   }
+  /* sans selfie : initiale sur une couleur propre à chaque joueur */
+  const TEINTES = ['#1f5fbf', '#b03a2e', '#1e7f4f', '#6c3fb5', '#0f7480', '#a8326b', '#9a5b13', '#3d5a80'];
+  function teinte(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return TEINTES[h % TEINTES.length]; }
 
   async function init() {
     sess = qs.has('nouvelle') ? null : load();
@@ -155,7 +158,7 @@
 
   function render(force) {
     const s = game.s;
-    if (s.phase === 'lobby') { $('#recap').classList.remove('on'); show('lobby'); bg('titre'); $('#vg').className = 'vg lourd'; renderLobby(); curStep = null; return; }
+    if (s.phase === 'lobby') { $('#recap').classList.remove('on'); show('lobby'); bg('affiche'); $('#vg').className = 'vg aucun'; renderLobby(); curStep = null; return; }
     if (s.phase === 'fin') { show('fin'); $('#vg').className = 'vg'; if (curStep !== 'fin' + s.step.id || force) { curStep = 'fin' + s.step.id; renderFin(); } else renderParis(); return; }
     show('jeu'); $('#vg').className = 'vg';
     const st = s.step; if (!st) return;
@@ -167,21 +170,24 @@
   /* ----- accueil ----- */
   let kick = null;
   function renderLobby() {
-    const s = game.s, ps = s.players;
-    const slots = Math.max(10, ps.length);
+    const s = game.s, ps = s.players, n = ps.length;
+    const slots = n < 10 ? 10 : Math.min(18, n + 1);
+    const gap = slots > 10 ? 16 : 28, sz = Math.min(126, Math.floor((1704 - (slots - 1) * gap) / slots));
     const known = renderLobby.known || (renderLobby.known = new Set());
     let h = '';
     for (let i = 0; i < slots; i++) {
       const p = ps[i];
-      if (p) { const nv = !known.has(p.id); known.add(p.id); h += `<div class="slot${nv ? ' nouveau' : ''}" data-id="${p.id}" title="Cliquer deux fois pour retirer">${avatar(p.id)}<span>${esc(kick === p.id ? 'Retirer ?' : p.name)}</span></div>`; }
+      if (p) { const nv = !known.has(p.id); known.add(p.id); h += `<div class="slot${nv ? ' nouveau' : ''}${kick === p.id ? ' kick' : ''}" data-id="${p.id}" title="Cliquer deux fois pour retirer">${avatar(p.id)}<span>${esc(kick === p.id ? 'Retirer ?' : p.name)}</span></div>`; }
       else h += `<div class="slot vide"><div class="ini">${i + 1}</div><span>Libre</span></div>`;
     }
-    $('#grid').innerHTML = h;
-    $('#grid').querySelectorAll('.slot[data-id]').forEach(el => el.onclick = () => { const id = el.dataset.id; if (kick === id) { game.removePlayer(id); delete avatars[id]; kick = null; } else { kick = id; setTimeout(() => { if (kick === id) { kick = null; renderLobby(); } }, 3000); } renderLobby(); });
+    const g = $('#grid'); g.style.cssText = `--sz:${sz}px;--gap:${gap}px;--fs:${sz >= 110 ? 22 : sz >= 95 ? 20 : 18}px`; g.innerHTML = h;
+    g.querySelectorAll('.slot[data-id]').forEach(el => el.onclick = () => { const id = el.dataset.id; if (kick === id) { game.removePlayer(id); delete avatars[id]; kick = null; } else { kick = id; setTimeout(() => { if (kick === id) { kick = null; renderLobby(); } }, 3000); } renderLobby(); });
+    $('#nbJ').textContent = n ? `· ${n} joueur${n > 1 ? 's' : ''}` : '· en attente des joueurs';
     const err = game.canStart();
-    $('#bGo').disabled = !!err; $('#why').textContent = err || `${ps.length} joueurs prêts. Que la nuit commence !`;
-    if (CAST.rx) $('#why').textContent = (err ? err + ' ' : `${ps.length} joueurs prêts. `) + 'Le premier inscrit règle et lance la partie depuis son téléphone.';
-    $('#modeTxt').textContent = s.mode === 'auto' ? 'Meneur automatique : la télé raconte' : (s.meneur ? 'Meneur humain connecté' : 'Meneur humain : en attente de son téléphone');
+    $('#bGo').disabled = !!err;
+    const etat = err ? `<b>${esc(err)}</b>` : `<b>${n} joueurs prêts.</b> Que la nuit commence !`;
+    $('#why').innerHTML = CAST.rx ? `${err ? `<b>${esc(err)}</b>` : `<b>${n} joueurs prêts.</b>`} Le premier inscrit règle et lance la partie depuis son téléphone.` : etat;
+    $('#modeTxt').textContent = s.mode === 'auto' ? 'Meneur automatique : la télé raconte.' : (s.meneur ? 'Meneur humain connecté.' : 'Meneur humain : en attente de son téléphone.');
     if (!CAST.rx && (!AU.ctx || AU.ctx.state !== 'running')) $('#son').style.display = 'block';
     if ($('#reg').classList.contains('on')) renderReg();
   }
