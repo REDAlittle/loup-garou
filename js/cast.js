@@ -4,7 +4,7 @@
       (bouton Diffuser, adresse courte à taper sur la télé, ou cet écran comme télé). */
 (function (root) {
   'use strict';
-  const APP_ID = '';                       // identifiant de l'appli récepteur (console Google Cast) — vide : bouton masqué
+  const APP_ID = '8FC2157B';               // identifiant de l'appli récepteur (console Google Cast, compte de Reda)
   const NS = 'urn:x-cast:fr.hurlune';
   // adresse à taper sur la télé : hurlune.fr une fois le domaine branché, sinon l'adresse actuelle du site
   const DOMAINE = /(^|\.)hurlune\.fr$/.test(location.hostname) ? 'hurlune.fr' : location.host + location.pathname.replace(/[^/]*$/, '');
