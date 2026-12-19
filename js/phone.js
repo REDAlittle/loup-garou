@@ -81,6 +81,7 @@
   function draw() {
     header();
     if (priv && priv.refus) { app.innerHTML = `<h1 class="t">Oups</h1><p class="sub">${esc(priv.refus)}</p><button class="btn gh" data-a="edit">Changer de prénom</button>`; return; }
+    if (priv && priv.attente) return drawAttente();
     if (!priv || !pub) { app.innerHTML = `<h1 class="t">Connexion…</h1><p class="sub">On prévient la télé de ton arrivée. Si rien ne se passe, vérifie que la télé affiche l’écran d’accueil de la partie.</p>`; return; }
     if (priv.meneur) return drawMeneur();
     if (priv.none) { app.innerHTML = `<h1 class="t">Connexion…</h1><p class="sub">La télé enregistre ton arrivée.</p>`; return; }
@@ -195,11 +196,38 @@
     },
     fin(ui) {
       const W = { village: 'Les villageois ont gagné', loups: 'Les loups-garous ont gagné', amoureux: 'Les amoureux ont gagné', 'loup-blanc': 'Le loup des neiges a gagné', personne: 'Personne ne survit' }[ui.winner];
-      return `<h1 class="t">${ui.won ? 'Victoire !' : 'Défaite…'}</h1><p class="sub">${esc(W)}. Tu étais ${esc(priv.you.nom)}${priv.you.infected ? ' (mordu)' : ''}.</p>${roleCard(priv.you, true)}<p class="sub" style="margin-top:14px">Regarde la télé pour le récap de la partie. ${priv.first ? 'Tu es l’organisateur : relance quand tout le monde est prêt.' : 'Pour rejouer, garde cette page ouverte.'}</p>${priv.first ? '<button class="btn" data-a="rejouer">Rejouer avec les mêmes joueurs</button>' : ''}`;
+      return `<h1 class="t">${ui.won ? 'Victoire !' : 'Défaite…'}</h1><p class="sub">${esc(W)}. Tu étais ${esc(priv.you.nom)}${priv.you.infected ? ' (mordu)' : ''}.</p>${roleCard(priv.you, true)}<p class="sub" style="margin-top:14px">Regarde la télé pour le récap de la partie. ${priv.first ? 'Tu es l’organisateur : « Rejouer » garde le même code, les joueurs restent et les nouveaux peuvent rejoindre.' : 'Pour rejouer, garde cette page ouverte.'}</p>${priv.first ? '<button class="btn" data-a="rejouer">Rejouer</button>' : ''}<button class="btn gh" data-a="inviter" style="margin-top:10px">Inviter quelqu’un pour la prochaine</button>`;
     },
     wait() { return `<h1 class="t">Patience</h1><p class="sub">Regarde la télé.</p>`; }
   };
 
+  /* retardataire : la partie est en cours, il entrera automatiquement dans la suivante */
+  function drawAttente() {
+    const moi = me.selfie ? `<img class="av" src="${esc(me.selfie)}" alt="">` : `<div class="ini">${esc((me.name || '?').charAt(0).toUpperCase())}</div>`;
+    app.innerHTML = `<h1 class="t">Partie en cours</h1><div class="big">${moi}<h1 class="t" style="margin:0">${esc(me.name)}</h1></div>
+      <p class="sub">Tu es sur la liste d’attente : tu entreras automatiquement dans la prochaine partie, sans rien refaire. Garde cette page ouverte et profite du spectacle sur la télé.</p>
+      <button class="btn gh" data-a="inviter">Inviter quelqu’un</button>
+      <button class="btn gh" data-a="edit" style="margin-top:10px">Modifier mon prénom ou ma photo</button>`;
+  }
+  /* inviter : le code d'entrée s'affiche sur ce téléphone (même partie, même code que la télé) */
+  function inviter() {
+    const url = location.origin + location.pathname + location.hash, enCours = pub && pub.phase !== 'lobby';
+    let svg = ''; try { const q = qrcode(0, 'L'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch (e) {}
+    const box = $('#infos'); box.dataset.v = 'inviter';
+    box.innerHTML = `<h1 class="t">Inviter quelqu’un</h1><p class="sub">Fais scanner ce code avec l’appareil photo de son téléphone. ${enCours ? 'La partie est en cours : il entrera dans la prochaine.' : 'Il arrive directement dans la partie.'}</p>
+      <div class="qrinv">${svg}</div>
+      <button class="btn gh" id="bPartage">${navigator.share ? 'Envoyer le lien' : 'Copier le lien'}</button>
+      <button class="btn" id="bFermeInv" style="margin-top:10px">Fermer</button>`;
+    box.classList.add('on');
+    if (window.HL_STATS) HL_STATS.suivre('inviter-ouvert', { phase: pub ? pub.phase : 'inconnue' });
+    $('#bFermeInv').onclick = () => box.classList.remove('on');
+    $('#bPartage').onclick = async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: 'Hurlune', text: 'Rejoins la partie de loup-garou :', url });
+        else { await navigator.clipboard.writeText(url); toast('Lien copié'); }
+      } catch (e) {}
+    };
+  }
   function drawLobby() {
     const n = pub.players.length;
     let h = `<div class="big">${avatar(me.pid)}<h1 class="t" style="margin:0">${esc(me.name)}</h1><p class="sub" style="margin:0">Tu es dans la partie ! ${n} joueur${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}. Regarde la télé.</p></div>`;
@@ -211,7 +239,7 @@
         + `<div class="opt"><small>Rôles en jeu</small><div class="seg"><button class="on" disabled>Base</button><button class="${on(pk.plus)}" data-a="cfgpack" data-v="plus">Classiques&nbsp;+</button><button class="${on(pk.speciaux)}" data-a="cfgpack" data-v="speciaux">Loups spéciaux</button></div></div>`
         + `<p class="sub" style="margin:12px 0">${esc(pub.canStart || 'Tout le monde est là ? Lance la partie.')}</p><button class="btn" data-a="start" ${pub.canStart ? 'disabled' : ''}>Lancer la partie</button></div>`;
     }
-    h += `<button class="btn gh" data-a="edit" style="margin-top:14px">Modifier mon prénom ou ma photo</button>`;
+    h += `<button class="btn gh" data-a="inviter" style="margin-top:14px">Inviter quelqu’un</button><button class="btn gh" data-a="edit" style="margin-top:10px">Modifier mon prénom ou ma photo</button>`;
     app.innerHTML = h;
   }
   function drawMeneur() {
@@ -259,6 +287,7 @@
       case 'cfgmode': send({ t: 'config', mode: b.dataset.v }); break;
       case 'cfgpack': { const p = Object.assign({}, (pub.settings && pub.settings.packs) || {}); p[b.dataset.v] = !p[b.dataset.v]; send({ t: 'config', packs: p }); break; }
       case 'rejouer': send({ t: 'rejouer' }); break;
+      case 'inviter': inviter(); break;
       case 'edit': me.name = null; me.meneur = false; save(); priv = null; renderJoin(); break;
       case 'mnext': send({ t: 'next' }); break;
       case 'mplus': send({ t: 'plus30' }); break;
@@ -305,8 +334,8 @@
     if (priv.potions) h += `<div class="box"><h3>Tes fioles</h3>Antidote : ${priv.potions.vie ? 'disponible' : 'utilisé'} · Poison : ${priv.potions.mort ? 'disponible' : 'utilisé'}</div>`;
     h += extras(y);
     h += k.length ? `<div class="box"><h3>Ce que tu as découvert</h3>${k.map(x => `<div style="margin:6px 0"><b>Nuit ${x.n}</b> · ${esc(x.txt)}</div>`).join('')}</div>` : '';
-    h += `<button class="btn gh" id="bFerme">Fermer</button>`;
-    $('#infos').innerHTML = h; $('#infos').classList.add('on'); $('#bFerme').onclick = () => $('#infos').classList.remove('on');
+    h += `<button class="btn gh" id="bInvInfos">Inviter quelqu’un pour la prochaine partie</button><button class="btn gh" id="bFerme" style="margin-top:10px">Fermer</button>`;
+    $('#infos').innerHTML = h; $('#infos').classList.add('on'); $('#bFerme').onclick = () => $('#infos').classList.remove('on'); $('#bInvInfos').onclick = inviter;
   };
 
   /* ---------- minuterie ---------- */

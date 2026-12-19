@@ -44,6 +44,7 @@
       save(); stat('tele-ouverte', { ecran: CAST.rx ? 'chromecast' : 'navigateur' });
       if (qs.has('nouvelle')) { qs.delete('nouvelle'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '')); }
     }
+    if (!sess.att) sess.att = {};                                        // retardataires : entrent à la prochaine partie
     roomKey = await N.aesKey(N.b64u.dec(sess.rk)); hostPriv = await N.privFromJwk(sess.hj);
     avatars = sess.av || {};
     game = new E.Game({ state: sess.state || undefined, onEvent });
@@ -83,7 +84,14 @@
       if (m.meneur) { if (!game.setMeneur(pid)) publishPriv(pid, { refus: 'Un meneur est déjà connecté, ou la partie est en mode automatique.' }); }
       else if (pid !== game.s.meneur) {
         const p = game.addPlayer(pid, m.name);
-        if (!p) { publishPriv(pid, { refus: game.s.phase === 'lobby' ? 'La partie est complète.' : 'La partie a déjà commencé. Attendez la prochaine !' }); return; }
+        if (!p) {
+          const att = sess.att, nom = String(m.name || '').trim().slice(0, 16) || 'Joueur';
+          if (game.s.phase !== 'lobby' && (att[pid] || game.s.players.length + Object.keys(att).length < 18)) {
+            if (!att[pid]) stat('joueur-en-attente', { phase: game.s.phase });
+            att[pid] = { name: nom, t: (att[pid] && att[pid].t) || Date.now() }; save();
+            publishPriv(pid, { attente: true, name: nom, phase: game.s.phase }); majAttente();
+          } else { publishPriv(pid, { refus: game.s.phase === 'lobby' ? 'La partie est complète.' : 'La prochaine partie est déjà complète (18 joueurs).' }); return; }
+        }
       }
       if (typeof m.selfie === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(m.selfie) && m.selfie.length < 150000) {
         avatars[pid] = m.selfie; sess.av = avatars; save(); publishAvatar(pid);
@@ -91,7 +99,7 @@
       lastPriv[pid] = null; return;
     }
     if (m.t === 'ping') return;
-    if (m.t === 'quitter') { game.removePlayer(pid); delete avatars[pid]; return; }
+    if (m.t === 'quitter') { if (sess.att[pid]) { delete sess.att[pid]; save(); majAttente(); } game.removePlayer(pid); delete avatars[pid]; return; }
     game.act(pid, m);
   }
   async function publish(topic, payload, retain) { if (!client) return; client.publish(topic, payload, { qos: 1, retain: !!retain }); }
@@ -169,8 +177,28 @@
       if (phPrev === 'jeu' && s.phase === 'lobby') { AU.stopVoice(); AU.ambience(null); stat('partie-arretee', { joueurs, nuits: nPrev, ecran }); }
     }
     $('#bStop').style.display = s.phase === 'jeu' ? '' : 'none';
-    if (s.phase !== 'jeu') $('#stopBox').classList.remove('on');
+    $('#finAide').textContent = CAST.rx ? 'L’organisateur relance depuis son téléphone : même code, et les nouveaux peuvent rejoindre.' : '« Rejouer » garde le même code : les joueurs restent, et les nouveaux peuvent rejoindre.';
+    if (confirmKind === 'stop' && s.phase !== 'jeu' || confirmKind === 'nouvelle' && s.phase !== 'fin') fermerConfirm();
+    if (s.phase === 'lobby') admettre();
     phPrev = s.phase; nPrev = s.n;
+  }
+  /* retardataires : en attente pendant la partie, ajoutés dès le retour à l'accueil (même code) */
+  function admettre() {
+    const att = sess.att || {}, ids = Object.keys(att).sort((a, b) => att[a].t - att[b].t);
+    if (!ids.length) return;
+    for (const pid of ids) {
+      const p = game.addPlayer(pid, att[pid].name);
+      if (!p) publishPriv(pid, { refus: 'La partie est complète.' });
+      else game.setConn(pid, Date.now() - (lastSeen[pid] || 0) < 25000);
+      delete att[pid]; lastPriv[pid] = null;
+    }
+    save(); majAttente();
+  }
+  function majAttente() {
+    const noms = Object.values(sess.att || {}).sort((a, b) => a.t - b.t).map(a => a.name), n = noms.length;
+    const ch = $('#attChip'); ch.style.display = n ? '' : 'none'; ch.textContent = `+${n} à la prochaine partie`;
+    const liste = n === 1 ? noms[0] : noms.slice(0, -1).join(', ') + ' et ' + noms[n - 1];
+    $('#finAtt').textContent = !n ? '' : `${liste} ${n > 1 ? 'sont' : 'est'} en attente : entrée automatique à la prochaine partie.`;
   }
   function render(force) {
     const s = game.s;
@@ -364,12 +392,21 @@
   }
   $('#bRejouer').onclick = () => { game.restart(); $('#recap').classList.remove('on'); render(true); };
   /* arrêter la partie à tout moment : même salle, mêmes joueurs, retour à l'accueil */
-  $('#bStop').onclick = () => { $('#stopBox').classList.add('on'); $('#stopNon').focus(); };
-  $('#stopNon').onclick = () => $('#stopBox').classList.remove('on');
-  $('#stopOui').onclick = () => { $('#stopBox').classList.remove('on'); if (game.s.phase !== 'lobby') { game.restart(); $('#recap').classList.remove('on'); render(true); } };
-  $('#stopBox').onclick = e => { if (e.target.id === 'stopBox') $('#stopBox').classList.remove('on'); };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#stopBox').classList.remove('on'); });
-  $('#bNouvelle').onclick = () => { localStorage.removeItem(KEY); location.href = location.pathname + '?nouvelle' + (qs.get('u') ? '&u=' + encodeURIComponent(qs.get('u')) : ''); };
+  let confirmKind = null, confirmAction = null;
+  function confirmer(kind, o, f) {
+    confirmKind = kind; confirmAction = f;
+    $('#stopT').innerHTML = o.titre; $('#stopP').textContent = o.texte; $('#stopNon').textContent = o.non; $('#stopOui').textContent = o.oui;
+    $('#stopBox').classList.add('on'); $('#stopNon').focus();
+  }
+  function fermerConfirm() { $('#stopBox').classList.remove('on'); confirmKind = null; confirmAction = null; }
+  $('#stopNon').onclick = fermerConfirm;
+  $('#stopOui').onclick = () => { const f = confirmAction; fermerConfirm(); if (f) f(); };
+  $('#stopBox').onclick = e => { if (e.target.id === 'stopBox') fermerConfirm(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerConfirm(); });
+  $('#bStop').onclick = () => confirmer('stop', { titre: 'Arrêter la partie&nbsp;?', texte: 'Tout le monde revient à l’accueil, avec le même code. Les joueurs restent inscrits : vous pourrez en ajouter ou en retirer avant de relancer.', non: 'Continuer la partie', oui: 'Arrêter la partie' },
+    () => { if (game.s.phase !== 'lobby') { game.restart(); $('#recap').classList.remove('on'); render(true); } });
+  $('#bNouvelle').onclick = () => confirmer('nouvelle', { titre: 'Tout recommencer&nbsp;?', texte: 'Un nouveau code sera créé : tous les joueurs devront scanner à nouveau. Pour garder les mêmes joueurs (et en ajouter), choisissez plutôt « Rejouer ».', non: 'Annuler', oui: 'Tout recommencer' }, toutRecommencer);
+  const toutRecommencer = () => { stat('tout-recommencer'); localStorage.removeItem(KEY); location.href = location.pathname + '?nouvelle' + (qs.get('u') ? '&u=' + encodeURIComponent(qs.get('u')) : ''); };
 
   // récapitulatif animé, nuit par nuit
   let rc = { i: 0, groups: [], t: null };
