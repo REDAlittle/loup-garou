@@ -318,6 +318,7 @@
       <input id="nom" maxlength="16" placeholder="Ton prénom" autocomplete="given-name" enterkeyhint="go" value="${esc(me.name || me.lastName || '')}">
       <button class="btn" id="bJoin" style="margin-top:12px">Rejoindre la partie</button>
       <p class="sub" id="mnr" style="margin-top:18px"></p>
+      <p class="sub" style="margin-top:22px;font-size:13px"><a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Confidentialité</a></p>
       <input type="file" accept="image/*" capture="user" id="fi" hidden>`;
     $('#bCam').onclick = camera;
     $('#fi').onchange = () => { const f = $('#fi').files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => takeFrom(im, im.naturalWidth, im.naturalHeight, false); im.src = r.result; }; r.readAsDataURL(f); };
@@ -350,7 +351,7 @@
   function join() {
     const n = $('#nom').value.trim().replace(/\s+/g, ' ').slice(0, 16);
     if (!n) { toast('Entre ton prénom'); $('#nom').focus(); return; }
-    me.name = n; me.lastName = n; me.selfie = shot; me.meneur = false; save(); stopCam(); hello(); priv = null; lastSig = ''; render(true); wake();
+    me.name = n; me.lastName = n; me.selfie = shot; me.meneur = false; save(); stopCam(); hello(); if (window.HL_STATS) HL_STATS.suivre('joueur-rejoint', { selfie: shot ? 'oui' : 'non' }); priv = null; lastSig = ''; render(true); wake();
   }
 
   window.__lgp = { send: m => send(m), get priv() { return priv; }, get pub() { return pub; }, get me() { return me; } };

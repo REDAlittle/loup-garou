@@ -41,7 +41,7 @@
     if (!sess) {
       const k = new Uint8Array(16); crypto.getRandomValues(k); const h = await N.ecdh();
       sess = { v: 1, room: N.rid(10), rk: N.b64u.enc(k), hj: h.jwk, hp: h.pub, pubs: {}, state: null, av: {}, broker: null };
-      save();
+      save(); stat('tele-ouverte', { ecran: CAST.rx ? 'chromecast' : 'navigateur' });
       if (qs.has('nouvelle')) { qs.delete('nouvelle'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '')); }
     }
     roomKey = await N.aesKey(N.b64u.dec(sess.rk)); hostPriv = await N.privFromJwk(sess.hj);
@@ -156,8 +156,21 @@
   }
   const BG = { distrib: 'titre', aube: 'aube', debat: 'aube', chasseur: 'aube', successeur: 'aube', paroles: 'aube', maire: 'vote', vote: 'vote', verdict: 'vote' };
 
+  /* statistiques anonymes : passages lobby → partie → fin (aucun prénom) */
+  const stat = (n, d) => { if (window.HL_STATS) window.HL_STATS.suivre(n, d); };
+  let phPrev = null;
+  function suiviPhase(s) {
+    if (phPrev && phPrev !== s.phase) {
+      const ecran = CAST.rx ? 'chromecast' : 'navigateur', joueurs = s.players.length;
+      if (phPrev === 'lobby') stat('partie-lancee', { joueurs, meneur: s.mode === 'auto' ? 'tele' : 'humain', ecran });
+      if (s.phase === 'fin') stat('partie-finie', { gagnant: s.winner || 'personne', joueurs, nuits: s.n });
+      if (phPrev === 'fin' && s.phase === 'lobby') stat('rejouer', { joueurs, ecran });
+    }
+    phPrev = s.phase;
+  }
   function render(force) {
     const s = game.s;
+    suiviPhase(s);
     if (s.phase === 'lobby') { $('#recap').classList.remove('on'); show('lobby'); bg('affiche'); $('#vg').className = 'vg aucun'; renderLobby(); curStep = null; return; }
     if (s.phase === 'fin') { show('fin'); $('#vg').className = 'vg'; if (curStep !== 'fin' + s.step.id || force) { curStep = 'fin' + s.step.id; renderFin(); } else renderParis(); return; }
     show('jeu'); $('#vg').className = 'vg';

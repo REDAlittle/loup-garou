@@ -16,7 +16,9 @@
   const load = src => { const s = document.createElement('script'); s.src = src; s.async = true; document.head.appendChild(s); return s; };
 
   /* ---------- récepteur : la télé ---------- */
+  const stat = (n, d) => { if (root.HL_STATS) root.HL_STATS.suivre(n, d); };
   if (rx) {
+    root.HL_PAGE = '/chromecast';
     let ctx = null, last = null;
     HL.rxSend = msg => { last = msg; if (ctx) { try { ctx.sendCustomMessage(NS, undefined, msg); } catch (e) {} } };
     load('https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js').onload = () => {
@@ -36,6 +38,7 @@
   /* ---------- accueil sur un téléphone (mise en page façon Netflix) ---------- */
   if (!phone) return;
   const HERO = { src: 'img/scenes/accueil-mobile.jpg', pos: '50% 30%' };
+  root.HL_PAGE = '/accueil-mobile';
   HL.ready = new Promise(resolve => {
     document.documentElement.classList.add('tel');
     const R = root.LG_ROLES;
@@ -107,7 +110,7 @@
     const el = document.createElement('div'); el.id = 'tel';
     const top10 = [
       ['nuit', 'La télé raconte', 'Une voix off mène la partie. Pas besoin de meneur.'],
-      ['vote', 'Chacun scanne le code', 'Prénom, selfie, et ton rôle arrive en secret.'],
+      ['vote', 'Chacun scanne le code', 'Ton prénom (et un selfie si tu veux), puis ton rôle arrive en secret.'],
       ['cimetiere', 'La nuit tombe', 'Les loups chassent, le village enquête et vote.']
     ];
     el.innerHTML = `
@@ -128,7 +131,7 @@
       <p class="st" id="tCastSt">La partie s’affiche sur la télé, ton téléphone sert de carte secrète.</p>
       <section class="row" id="tRow1"><h2>Comment ça marche</h2><div class="sc">${top10.map((t, i) => `<div class="top10"><div class="pic"><b>${i + 1}</b><img src="img/scenes/${t[0]}.jpg" alt="" loading="lazy"></div><p><strong>${t[1]}</strong>${t[2]}</p></div>`).join('')}</div></section>
       ${roles.length ? `<section class="row"><h2>Les rôles de Hurlune</h2><div class="sc">${roles.map(k => { const r = R.ROLES[k]; return `<div class="po"><img src="img/cards/m/${r.img}.jpg" alt="" loading="lazy"><span>${r.nom}</span><small>${r.camp === 'loups' ? 'Meute' : 'Village'}</small></div>`; }).join('')}</div></section>` : ''}
-      <div class="foot"><button class="b gh" id="tUse" style="width:100%">Utiliser cet écran comme télé</button><small>Tablette ou ordinateur branché à la télé</small></div>
+      <div class="foot"><button class="b gh" id="tUse" style="width:100%">Utiliser cet écran comme télé</button><small>Tablette ou ordinateur branché à la télé</small><small><a href="confidentialite.html" style="color:inherit">Confidentialité</a></small></div>
       <div class="sh" id="sTv" role="dialog" aria-modal="true" aria-labelledby="sTvH"><div class="pn">
         <div class="hd"><h3 id="sTvH">Lancer sur la télé</h3><button class="ferme" data-close aria-label="Fermer">${ico.x}</button></div>
         <ol>
@@ -142,17 +145,17 @@
         <ol>
           <li><strong>Regarde la télé</strong> : elle affiche un grand code carré.</li>
           <li><strong>Ouvre l’appareil photo</strong> de ton téléphone et vise ce code, puis touche le lien qui apparaît.</li>
-          <li><strong>Entre ton prénom</strong>, prends un selfie : tu es dans la partie.</li>
+          <li><strong>Entre ton prénom</strong>, et un selfie si tu veux : tu es dans la partie.</li>
         </ol>
       </div></div>`;
     const $t = q => el.querySelector(q);
     const sheet = (id, on) => $t(id).classList.toggle('on', on);
-    const use = () => { el.remove(); document.documentElement.classList.remove('tel'); resolve(); };
+    const use = () => { stat('accueil-ecran-tele'); el.remove(); document.documentElement.classList.remove('tel'); resolve(); };
     const go = () => {
       document.body.appendChild(el);
       $t('#tUse').onclick = use; $t('#tUse2').onclick = use;
-      $t('#tScan').onclick = () => sheet('#sJoin', true);
-      $t('#tCastBtn').onclick = () => { if (HL.cast) HL.cast(); else sheet('#sTv', true); };
+      $t('#tScan').onclick = () => { stat('accueil-rejoindre'); sheet('#sJoin', true); };
+      $t('#tCastBtn').onclick = () => { stat('accueil-lancer-tele'); if (HL.cast) HL.cast(); else sheet('#sTv', true); };
       el.querySelectorAll('.sh').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-close]')) sh.classList.remove('on'); }));
       $t('a[href="#tRow1"]').onclick = e => { e.preventDefault(); $t('#tRow1').scrollIntoView({ behavior: 'smooth' }); };
     };
@@ -174,7 +177,7 @@
     ctx.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED, e => {
       if (e.sessionState !== F.SessionState.SESSION_STARTED && e.sessionState !== F.SessionState.SESSION_RESUMED) return;
       const s = ctx.getCurrentSession(); if (!s) return;
-      txt.textContent = 'La télé ouvre Hurlune…';
+      txt.textContent = 'La télé ouvre Hurlune…'; stat('chromecast-connecte');
       s.addMessageListener(NS, (ns, m) => {
         try { m = typeof m === 'string' ? JSON.parse(m) : m; } catch (x) { return; }
         const u = m && m.join;
