@@ -158,15 +158,19 @@
 
   /* statistiques anonymes : passages lobby → partie → fin (aucun prénom) */
   const stat = (n, d) => { if (window.HL_STATS) window.HL_STATS.suivre(n, d); };
-  let phPrev = null;
+  let phPrev = null, nPrev = 0;
   function suiviPhase(s) {
     if (phPrev && phPrev !== s.phase) {
       const ecran = CAST.rx ? 'chromecast' : 'navigateur', joueurs = s.players.length;
       if (phPrev === 'lobby') stat('partie-lancee', { joueurs, meneur: s.mode === 'auto' ? 'tele' : 'humain', ecran });
       if (s.phase === 'fin') stat('partie-finie', { gagnant: s.winner || 'personne', joueurs, nuits: s.n });
       if (phPrev === 'fin' && s.phase === 'lobby') stat('rejouer', { joueurs, ecran });
+      /* partie arrêtée en cours (télé ou téléphone de l'organisateur) : on coupe le son */
+      if (phPrev === 'jeu' && s.phase === 'lobby') { AU.stopVoice(); AU.ambience(null); stat('partie-arretee', { joueurs, nuits: nPrev, ecran }); }
     }
-    phPrev = s.phase;
+    $('#bStop').style.display = s.phase === 'jeu' ? '' : 'none';
+    if (s.phase !== 'jeu') $('#stopBox').classList.remove('on');
+    phPrev = s.phase; nPrev = s.n;
   }
   function render(force) {
     const s = game.s;
@@ -359,6 +363,12 @@
     $('#paris').textContent = `Paris des fantômes : ${ok.length ? ok.join(', ') + ' avai' + (ok.length > 1 ? 'ent' : 't') + ' vu juste.' : 'aucun fantôme n’avait vu juste.'}`;
   }
   $('#bRejouer').onclick = () => { game.restart(); $('#recap').classList.remove('on'); render(true); };
+  /* arrêter la partie à tout moment : même salle, mêmes joueurs, retour à l'accueil */
+  $('#bStop').onclick = () => { $('#stopBox').classList.add('on'); $('#stopNon').focus(); };
+  $('#stopNon').onclick = () => $('#stopBox').classList.remove('on');
+  $('#stopOui').onclick = () => { $('#stopBox').classList.remove('on'); if (game.s.phase !== 'lobby') { game.restart(); $('#recap').classList.remove('on'); render(true); } };
+  $('#stopBox').onclick = e => { if (e.target.id === 'stopBox') $('#stopBox').classList.remove('on'); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#stopBox').classList.remove('on'); });
   $('#bNouvelle').onclick = () => { localStorage.removeItem(KEY); location.href = location.pathname + '?nouvelle' + (qs.get('u') ? '&u=' + encodeURIComponent(qs.get('u')) : ''); };
 
   // récapitulatif animé, nuit par nuit

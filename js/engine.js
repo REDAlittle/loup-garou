@@ -248,6 +248,8 @@
       if (a.t === 'start') { if (s.phase === 'lobby' && s.players[0] && s.players[0].id === pid) return this.start(); return; }
       if (a.t === 'config') { if (s.phase === 'lobby' && this.isFirst(pid)) this.configPhone(a); return; }
       if (a.t === 'rejouer') { if (s.phase === 'fin' && this.isFirst(pid)) this.restart(); return; }
+      /* arrêter à tout moment : premier inscrit ou meneur humain ; mêmes joueurs, même salle */
+      if (a.t === 'arreter') { if (s.phase !== 'lobby' && (this.isFirst(pid) || pid === s.meneur)) this.restart(); return; }
       if (a.t === 'bet') { const p = this.P(pid); if (p && !p.alive && !s.bets[pid] && ['village', 'loups', 'amoureux', 'loup-blanc'].includes(a.camp)) { s.bets[pid] = a.camp; this.touch(); } return; }
       if (pid === s.meneur) return this.meneurAct(a);
       const st = s.step; if (!st || s.done) return;
@@ -615,8 +617,8 @@
       const s = this.s; const p = this.P(pid);
       if (pid === s.meneur) return this.meneurView();
       if (!p) return { none: true };
-      const out = { id: pid, name: p.name, phase: s.phase, mode: s.mode };
-      if (s.phase === 'lobby') { out.first = s.players[0] && s.players[0].id === pid; return out; }
+      const out = { id: pid, name: p.name, phase: s.phase, mode: s.mode, first: this.isFirst(pid) };
+      if (s.phase === 'lobby') return out;
       const r = ROLES[p.role] || {};
       out.you = { role: p.role, nom: r.nom, carte: r.nomCarte || r.nom, img: r.img, desc: r.desc, camp: p.camp, infected: p.infected, alive: p.alive, canVote: p.canVote, mayor: p.mayor,
         lover: p.lover ? { id: p.lover, name: this.nm(p.lover) } : null,

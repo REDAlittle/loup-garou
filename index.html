@@ -38,7 +38,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .btn.gh{background:transparent;border:1px solid var(--line)}
 .av{border-radius:50%;object-fit:cover;background:#222;display:block}
 .ini{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#2a2a2a;color:#ddd;font-weight:800}
-body.cast #lobbyBas .row,body.cast #bFull,body.cast #bMute,body.cast #finBas,body.cast #son{display:none!important}
+#stopBox{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72)}
+#stopBox.on{display:flex}
+#stopBox .pan{width:880px;padding:56px 60px 50px;border-radius:16px;background:#111;border:1px solid var(--line);box-shadow:0 30px 120px rgba(0,0,0,.7)}
+#stopBox h2{font-size:84px}
+#stopBox p{font-size:30px;line-height:1.4;color:#dcd7d2;margin:22px 0 40px}
+#stopBox .row{display:flex;gap:20px;justify-content:flex-end}
+#stopBox .btn{height:76px;padding:0 38px;font-size:28px;font-weight:800;border-radius:8px}
+#stopOui{background:var(--red);color:#fff;border:0}
+body.cast #lobbyBas .row,body.cast #bStop,body.cast #stopBox,body.cast #bFull,body.cast #bMute,body.cast #finBas,body.cast #son{display:none!important}
 body.cast #url{display:none}body.cast #why{font-size:28px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -271,6 +279,8 @@ body.cast #url{display:none}body.cast #why{font-size:28px;color:var(--ink)}
   <!-- ============ CONNEXION ============ -->
   <section class="scr" id="cnx"><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px"><h1 class="t" style="font-size:120px">Hurlune</h1><p id="cnxTxt" style="font-size:30px;color:var(--mute)">Connexion au relais…</p></div></section>
   <div id="son">Cliquez n’importe où pour activer le son</div>
+  <button id="bStop" style="position:absolute;right:350px;bottom:22px;z-index:50;font-size:18px;color:#888;display:none">Arrêter la partie</button>
+  <div id="stopBox" role="dialog" aria-modal="true" aria-labelledby="stopT"><div class="pan"><h2 class="t" id="stopT">Arrêter la partie&nbsp;?</h2><p>Tout le monde revient à l’accueil, avec le même code. Les joueurs restent inscrits&nbsp;: vous pourrez en ajouter ou en retirer avant de relancer.</p><div class="row"><button class="btn gh" id="stopNon">Continuer la partie</button><button class="btn" id="stopOui">Arrêter la partie</button></div></div></div>
   <button id="bFull" style="position:absolute;right:190px;bottom:22px;z-index:50;font-size:18px;color:#888">Plein écran</button>
   <button id="bMute" style="position:absolute;right:30px;bottom:22px;z-index:50;font-size:18px;color:#888">Son : activé</button>
 </div>

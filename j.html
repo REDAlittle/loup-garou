@@ -28,11 +28,17 @@ input:focus{outline:2px solid var(--red);outline-offset:1px}
 .av{border-radius:50%;object-fit:cover;background:#222;display:block}
 .ini{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#262626;color:#ddd;font-weight:800}
 #hd{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:rgba(5,5,5,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-#hd .l{font-size:14px;font-weight:700;color:var(--mute)}
+#hd .l{font-size:14px;font-weight:700;color:var(--mute);flex:1 1 auto;min-width:0;overflow:hidden;line-height:1.25}
+#hd .l b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+#hd .r .pill{padding:0 10px;font-size:13px}
+#hd .l .ph{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hd .r .pill.stop{padding:0}
 #hd .l b{color:var(--ink)}
-#hd .r{display:flex;gap:8px;align-items:center}
+#hd .r{display:flex;gap:6px;align-items:center;flex:none}
 #chr{font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;min-width:46px;text-align:right}
 .pill{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.pill{white-space:nowrap;flex:none}
+.pill.stop{width:36px;padding:0;justify-content:center;color:#ff7a80;border-color:rgba(227,38,46,.55)}
 #app{padding:18px 16px 120px;max-width:520px;margin:0 auto}
 h1.t{font-size:40px;margin:6px 0 8px}
 h2.t{font-size:30px;margin:4px 0 6px}
@@ -96,7 +102,7 @@ h2.t{font-size:30px;margin:4px 0 6px}
 </style>
 </head>
 <body>
-<header id="hd"><div class="l" id="hdL">Hurlune</div><div class="r"><button class="pill" id="bInfos" style="display:none">Mes infos</button><button class="pill" id="bPeek" style="display:none">Mon rôle</button><span id="chr"></span></div></header>
+<header id="hd"><div class="l" id="hdL">Hurlune</div><div class="r"><button class="pill stop" id="bStop" style="display:none" aria-label="Arrêter la partie" title="Arrêter la partie"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg></button><button class="pill" id="bInfos" style="display:none">Mes infos</button><button class="pill" id="bPeek" style="display:none">Mon rôle</button><span id="chr"></span></div></header>
 <main id="app"><h1 class="t">Hurlune</h1><p class="sub">Connexion à la partie…</p></main>
 <div id="peek"></div>
 <div id="infos"></div>

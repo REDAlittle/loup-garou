@@ -73,8 +73,10 @@
   function header() {
     const l = $('#hdL');
     if (!pub || !priv || priv.meneur || pub.phase === 'lobby') l.innerHTML = `Hurlune${me.name ? ' · <b>' + esc(me.name) + '</b>' : ''}${priv && priv.meneur ? ' · <b>Meneur</b>' : ''}`;
-    else l.innerHTML = `${pub.phase === 'fin' ? 'Fin de partie' : pub.step && pub.step.k === 'distrib' ? 'Distribution' : (pub.cycle === 'night' && !['aube', 'chasseur', 'successeur', 'verdict', 'paroles'].includes(pub.step && pub.step.k) ? 'Nuit ' + pub.n : 'Jour ' + pub.n)} · <b>${esc(me.name)}</b>`;
+    else l.innerHTML = `<span class="ph">${pub.phase === 'fin' ? 'Fin de partie' : pub.step && pub.step.k === 'distrib' ? 'Distribution' : (pub.cycle === 'night' && !['aube', 'chasseur', 'successeur', 'verdict', 'paroles'].includes(pub.step && pub.step.k) ? 'Nuit ' + pub.n : 'Jour ' + pub.n)}</span><b>${esc(me.name)}</b>`;
     const y = priv && priv.you; $('#bPeek').style.display = y ? '' : 'none'; $('#bInfos').style.display = y ? '' : 'none';
+    $('#bStop').style.display = pub && pub.phase === 'jeu' && priv && (priv.first || priv.meneur) ? '' : 'none';
+    if ((!pub || pub.phase !== 'jeu') && $('#infos').dataset.v === 'stop') $('#infos').classList.remove('on');
   }
   function draw() {
     header();
@@ -286,7 +288,17 @@
   $('#bPeek').addEventListener('pointerdown', showPeek); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('#bPeek').addEventListener(ev, hidePeek));
   peek.addEventListener('pointerup', hidePeek);
   $('#bPeek').addEventListener('contextmenu', e => e.preventDefault());
+  /* arrêter la partie (premier inscrit ou meneur) : tout le monde revient à l'accueil, mêmes joueurs, même code */
+  $('#bStop').onclick = () => {
+    const box = $('#infos'); box.dataset.v = 'stop';
+    box.innerHTML = `<h1 class="t">Arrêter la partie ?</h1><p class="sub">Tout le monde revient à l’accueil, avec le même code. Les joueurs restent inscrits : tu pourras en ajouter ou en retirer avant de relancer.</p>
+      <button class="btn" id="bStopOui">Arrêter la partie</button><button class="btn gh" id="bStopNon" style="margin-top:10px">Continuer la partie</button>`;
+    box.classList.add('on');
+    $('#bStopNon').onclick = () => box.classList.remove('on');
+    $('#bStopOui').onclick = () => { box.classList.remove('on'); send({ t: 'arreter' }); toast('Partie arrêtée'); };
+  };
   $('#bInfos').onclick = () => {
+    $('#infos').dataset.v = 'infos';
     const y = priv.you; const k = priv.know || [];
     let h = `<h1 class="t">Mes infos</h1><p class="sub">Tu es ${esc(y.nom)}. ${esc(y.desc)}</p>`;
     if (y.powersLost) h += `<div class="res">Tu as perdu ton pouvoir : le doyen a été tué par le village.</div>`;
