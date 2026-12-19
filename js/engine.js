@@ -80,9 +80,28 @@
     setConn(id, on) { const p = this.P(id); if (p && p.conn !== on) { p.conn = on; this.touch(); } }
     setMeneur(id) { if (this.s.mode === 'humain' && (!this.s.meneur || this.s.meneur === id)) { this.s.meneur = id; this.touch(); return true; } return false; }
     isFirst(pid) { const f = this.s.players[0]; return !!f && f.id === pid; }
-    /* réglages envoyés par le téléphone de l'organisateur (premier inscrit) : meneur et paquets de rôles */
+    /* réglages envoyés par le téléphone de l'organisateur (premier inscrit) : tous ceux de la télé,
+       avec seulement les valeurs que la télé propose */
     configPhone(a) {
       const st = this.s.settings; const patch = {};
+      const CHOIX = { debat: [90, 180, 300, 480], vote: [30, 45, 60], action: [20, 30, 45], loups: [45, 60, 90] };
+      const OUINON = ['maire', 'reveal', 'espion', 'compVisible'];
+      if (a.set && typeof a.set === 'object') for (const k in a.set) {
+        const v = a.set[k];
+        if (CHOIX[k] && CHOIX[k].includes(Number(v))) patch[k] = Number(v);
+        else if (OUINON.includes(k) && typeof v === 'boolean') patch[k] = v;
+      }
+      if (a.compAuto === true) patch.comp = null;
+      else if (a.compAuto === false && !st.comp) patch.comp = Object.assign({}, this.comp());
+      if (a.compDelta && st.comp && ROLES[a.compDelta.r] && (a.compDelta.d === 1 || a.compDelta.d === -1)) {
+        const r = a.compDelta.r, d = a.compDelta.d, pk = Object.keys(R.PACKS).find(k => R.PACKS[k].roles.includes(r));
+        if (pk && st.packs[pk]) {
+          const c = Object.assign({}, st.comp); c[r] = Math.min(18, Math.max(0, (c[r] || 0) + d));
+          if (r === 'soeur' && c[r] === 1) c[r] = d > 0 ? 2 : 0;
+          if (r === 'soeur' && c[r] > 2) c[r] = 2;
+          patch.comp = c;
+        }
+      }
       if (a.mode === 'auto' || a.mode === 'humain') patch.mode = a.mode;
       if (a.packs && typeof a.packs === 'object') {
         const p = { base: true }; for (const k of Object.keys(st.packs)) if (k !== 'base') p[k] = !!a.packs[k];

@@ -13,7 +13,7 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch (e) { return null; } };
   const save = () => { try { localStorage.setItem(SK, JSON.stringify(me)); } catch (e) {} };
   let me = load(), client, roomKey, myKey, pub = null, priv = null, pubAt = 0; const avatars = {};
-  let sel = { step: null, ids: [] }, witch = { step: null, save: false, kill: null }, revealed = false, lastStepSeen = null;
+  let sel = { step: null, ids: [] }, witch = { step: null, save: false, kill: null }, revealed = false, lastStepSeen = null, regOuvert = false;
 
   const IMG = r => `img/cards/m/${(R.ROLES[r] || {}).img || 'villageois'}.jpg`;
   const PL = id => (pub && pub.players.find(p => p.id === id)) || null;
@@ -57,7 +57,7 @@
   let lastSig = '';
   function render(force) {
     if (!me.name && !me.meneur) { updateJoinMeneur(); return; }
-    const sig = JSON.stringify([priv, pub && [pub.phase, pub.step && pub.step.id, pub.step && pub.step.done, pub.players.map(p => [p.id, p.name, p.alive, p.role, p.mayor]), pub.canStart, pub.mode, pub.settings && pub.settings.packs, pub.meneur, pub.accus, pub.raven, pub.nbVotes, pub.cycle], Object.keys(avatars).length, sel, witch, revealed]);
+    const sig = JSON.stringify([priv, pub && [pub.phase, pub.step && pub.step.id, pub.step && pub.step.done, pub.players.map(p => [p.id, p.name, p.alive, p.role, p.mayor]), pub.canStart, pub.mode, pub.settings, pub.phase === 'lobby' && pub.comp, regOuvert, pub.meneur, pub.accus, pub.raven, pub.nbVotes, pub.cycle], Object.keys(avatars).length, sel, witch, revealed]);
     if (sig === lastSig && !force) return; lastSig = sig;
     const ci = $('#ci'); const cv = ci ? ci.value : null; const cf = document.activeElement === ci;
     draw();
@@ -228,6 +228,26 @@
       } catch (e) {}
     };
   }
+  /* réglages avancés de l'organisateur : les mêmes que le bouton « Réglages » de la télé */
+  const DUREES = [['debat', 'Débat', [[90, '1 min 30'], [180, '3 min'], [300, '5 min'], [480, '8 min']]], ['vote', 'Vote', [[30, '30 s'], [45, '45 s'], [60, '1 min']]],
+    ['action', 'Actions de nuit', [[20, '20 s'], [30, '30 s'], [45, '45 s']]], ['loups', 'Délibération des loups', [[45, '45 s'], [60, '1 min'], [90, '1 min 30']]]];
+  const OPTIONS = [['maire', 'Élection du maire'], ['reveal', 'Révéler le rôle des morts'], ['espion', 'La Curieuse peut espionner'], ['compVisible', 'Composition visible pendant la partie']];
+  function reglagesAvances() {
+    const st = pub.settings || {}, on = c => c ? ' on' : '', c = pub.comp || {}, auto = st.auto !== false, n = pub.players.length;
+    let h = '<div class="avance"><h4>Durées</h4>' + DUREES.map(([k, lab, ch]) => `<div class="opt"><small>${lab}</small><div class="seg">${ch.map(([v, t]) => `<button class="${on(st[k] === v)}" data-a="cfgset" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('');
+    h += '<h4>Options</h4>' + OPTIONS.map(([k, lab]) => `<div class="opt"><small>${lab}</small><div class="seg"><button class="${on(st[k] === true)}" data-a="cfgset" data-k="${k}" data-v="1">Oui</button><button class="${on(st[k] === false)}" data-a="cfgset" data-k="${k}" data-v="0">Non</button></div></div>`).join('');
+    h += `<h4>Composition</h4><div class="seg"><button class="${on(auto)}" data-a="cfgauto" data-v="1">Automatique</button><button class="${on(!auto)}" data-a="cfgauto" data-v="0">Sur mesure</button></div><div class="compo">`;
+    for (const pk of ['base', 'plus', 'speciaux']) {
+      if (pk !== 'base' && !(st.packs || {})[pk]) continue;
+      for (const r of R.PACKS[pk].roles) {
+        const ro = R.ROLES[r], k = c[r] || 0; if (auto && !k) continue;
+        h += `<div class="cr${ro.camp !== 'village' ? ' loup' : ''}"><img src="${IMG(r)}" alt=""><span>${esc(ro.nom)}</span>${auto ? `<b>${k}</b>` : `<button data-a="cfgcomp" data-r="${r}" data-d="-1" aria-label="Un ${esc(ro.nom)} de moins" ${k ? '' : 'disabled'}>−</button><b>${k}</b><button data-a="cfgcomp" data-r="${r}" data-d="1" aria-label="Un ${esc(ro.nom)} de plus">+</button>`}</div>`;
+      }
+    }
+    const tot = R.totalComp(c), dif = tot - n, pl = k => k > 1 ? 's' : '';
+    h += `</div><p class="sub compt${!auto && dif ? ' err' : ''}">${tot} rôle${pl(tot)} pour ${n} joueur${pl(n)}${auto ? ', ajustés automatiquement au nombre de joueurs.' : dif > 0 ? ` : retire ${dif} rôle${pl(dif)} pour pouvoir lancer.` : dif < 0 ? ` : ajoute ${-dif} rôle${pl(-dif)} pour pouvoir lancer.` : '.'}</p>`;
+    return h + '</div>';
+  }
   function drawLobby() {
     const n = pub.players.length;
     let h = `<div class="big">${avatar(me.pid)}<h1 class="t" style="margin:0">${esc(me.name)}</h1><p class="sub" style="margin:0">Tu es dans la partie ! ${n} joueur${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}. Regarde la télé.</p></div>`;
@@ -237,7 +257,8 @@
       h += `<div class="box"><h3>Tu es l’organisateur</h3><p class="sub" style="margin:0 0 12px">Tu règles et lances la partie d’ici.</p>`
         + `<div class="opt"><small>Qui raconte ?</small><div class="seg"><button class="${on(md === 'auto')}" data-a="cfgmode" data-v="auto">La télé</button><button class="${on(md === 'humain')}" data-a="cfgmode" data-v="humain">Un meneur</button></div></div>`
         + `<div class="opt"><small>Rôles en jeu</small><div class="seg"><button class="on" disabled>Base</button><button class="${on(pk.plus)}" data-a="cfgpack" data-v="plus">Classiques&nbsp;+</button><button class="${on(pk.speciaux)}" data-a="cfgpack" data-v="speciaux">Loups spéciaux</button></div></div>`
-        + `<p class="sub" style="margin:12px 0">${esc(pub.canStart || 'Tout le monde est là ? Lance la partie.')}</p><button class="btn" data-a="start" ${pub.canStart ? 'disabled' : ''}>Lancer la partie</button></div>`;
+        + `<button class="btn gh" data-a="regtoggle" style="margin-top:6px" aria-expanded="${regOuvert}">${regOuvert ? 'Masquer les réglages avancés' : 'Réglages avancés : durées, options, composition'}</button>${regOuvert ? reglagesAvances() : ''}`
+        + `${regOuvert && /^La composition compte/.test(pub.canStart || '') ? '<div style="height:12px"></div>' : `<p class="sub" style="margin:12px 0">${esc(pub.canStart || 'Tout le monde est là ? Lance la partie.')}</p>`}<button class="btn" data-a="start" ${pub.canStart ? 'disabled' : ''}>Lancer la partie</button></div>`;
     }
     h += `<button class="btn gh" data-a="inviter" style="margin-top:14px">Inviter quelqu’un</button><button class="btn gh" data-a="edit" style="margin-top:10px">Modifier mon prénom ou ma photo</button>`;
     app.innerHTML = h;
@@ -288,6 +309,10 @@
       case 'cfgpack': { const p = Object.assign({}, (pub.settings && pub.settings.packs) || {}); p[b.dataset.v] = !p[b.dataset.v]; send({ t: 'config', packs: p }); break; }
       case 'rejouer': send({ t: 'rejouer' }); break;
       case 'inviter': inviter(); break;
+      case 'regtoggle': regOuvert = !regOuvert; render(true); break;
+      case 'cfgset': { const k = b.dataset.k; send({ t: 'config', set: { [k]: OPTIONS.some(o => o[0] === k) ? b.dataset.v === '1' : Number(b.dataset.v) } }); break; }
+      case 'cfgauto': send({ t: 'config', compAuto: b.dataset.v === '1' }); break;
+      case 'cfgcomp': send({ t: 'config', compDelta: { r: b.dataset.r, d: Number(b.dataset.d) } }); break;
       case 'edit': me.name = null; me.meneur = false; save(); priv = null; renderJoin(); break;
       case 'mnext': send({ t: 'next' }); break;
       case 'mplus': send({ t: 'plus30' }); break;
