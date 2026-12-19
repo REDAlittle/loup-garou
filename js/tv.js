@@ -63,7 +63,7 @@
     buildQR();
     CAST.rxSend({ join: joinUrl() });
     AU.preload(Object.keys(LG_NARR));
-    setInterval(loop, 250);
+    setInterval(loop, 250); setInterval(battement, 20000);
     render(true);
   }
 
@@ -170,17 +170,32 @@
   function suiviPhase(s) {
     if (phPrev && phPrev !== s.phase) {
       const ecran = CAST.rx ? 'chromecast' : 'navigateur', joueurs = s.players.length;
-      if (phPrev === 'lobby') stat('partie-lancee', { joueurs, meneur: s.mode === 'auto' ? 'tele' : 'humain', ecran });
-      if (s.phase === 'fin') stat('partie-finie', { gagnant: s.winner || 'personne', joueurs, nuits: s.n });
+      if (phPrev === 'lobby') { sess.debut = Date.now(); sess.battu = Date.now(); save(); stat('partie-lancee', { joueurs, meneur: s.mode === 'auto' ? 'tele' : 'humain', ecran }); }
+      if (s.phase === 'fin') stat('partie-finie', Object.assign({ gagnant: s.winner || 'personne', joueurs, nuits: s.n }, duree()));
       if (phPrev === 'fin' && s.phase === 'lobby') stat('rejouer', { joueurs, ecran });
       /* partie arrêtée en cours (télé ou téléphone de l'organisateur) : on coupe le son */
-      if (phPrev === 'jeu' && s.phase === 'lobby') { AU.stopVoice(); AU.ambience(null); stat('partie-arretee', { joueurs, nuits: nPrev, ecran }); }
+      if (phPrev === 'jeu' && s.phase === 'lobby') { AU.stopVoice(); AU.ambience(null); stat('partie-arretee', Object.assign({ joueurs, nuits: nPrev, ecran }, duree())); }
+      if (phPrev === 'jeu') { sess.debut = null; save(); }
     }
     $('#bStop').style.display = s.phase === 'jeu' ? '' : 'none';
     $('#finAide').textContent = CAST.rx ? 'L’organisateur relance depuis son téléphone : même code, et les nouveaux peuvent rejoindre.' : '« Rejouer » garde le même code : les joueurs restent, et les nouveaux peuvent rejoindre.';
     if (confirmKind === 'stop' && s.phase !== 'jeu' || confirmKind === 'nouvelle' && s.phase !== 'fin') fermerConfirm();
     if (s.phase === 'lobby') admettre();
     phPrev = s.phase; nPrev = s.n;
+  }
+  /* durée d'une partie (minutes + tranche lisible dans Umami) */
+  function duree() {
+    if (!sess.debut) return {};
+    const minutes = Math.max(0, Math.round((Date.now() - sess.debut) / 60000));
+    const tranche = minutes < 15 ? 'moins de 15 min' : minutes < 30 ? '15 à 30 min' : minutes < 45 ? '30 à 45 min' : minutes < 60 ? '45 min à 1 h' : 'plus d’1 h';
+    return { minutes, duree: tranche };
+  }
+  /* signal toutes les 5 minutes pendant une partie : les parties en cours restent visibles en direct */
+  function battement() {
+    if (!game || game.s.phase !== 'jeu' || !sess.debut) return;
+    if (Date.now() - (sess.battu || sess.debut) < 5 * 60000) return;
+    sess.battu = Date.now(); save();
+    stat('partie-en-cours', Object.assign({ joueurs: game.s.players.length, en_vie: game.alive().length, ecran: CAST.rx ? 'chromecast' : 'navigateur' }, duree()));
   }
   /* retardataires : en attente pendant la partie, ajoutés dès le retour à l'accueil (même code) */
   function admettre() {
